@@ -165,7 +165,7 @@
        copy instantly and swaps in the fresh one when it arrives (usually
        identical, so nothing visibly changes). Same idea as the Staff
        Portal. Cleared on sign out; tied to the session token. */
-    const READ_ACTIONS = new Set(["me", "invites", "invite", "projects", "project", "profile"]);
+    const READ_ACTIONS = new Set(["me", "invites", "invite", "projects", "project", "profile", "pos", "po"]);
     // Bump CACHE_VERSION whenever vendor-api's answers change shape (new or
     // renamed fields). Copies saved by an older version are thrown away, so
     // a page never flashes a stale copy that's missing the new fields.
@@ -409,12 +409,14 @@
     const ICONS = {
         invites: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"></path><path d="M4 9h16"></path><path d="M9 13h6"></path></svg>',
         projects: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>',
+        invoices: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h9l5 5v15H6z"></path><path d="M14 2v6h6"></path><path d="M9 13h6M9 17h4"></path></svg>',
         profile: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8l6 6v12z"></path><path d="M14 3v6h6"></path></svg>',
         faq: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"></path><path d="M12 17h.01"></path></svg>',
     };
     const NAV = [
         { key: "invites", href: "invites.html", label: "tab.invites", badge: "invites" },
         { key: "projects", href: "projects.html", label: "tab.projects", badge: "projects" },
+        { key: "invoices", href: "invoices.html", label: "tab.invoices" },   // purchase orders + pay requests (2026-12-05)
         { key: "profile", href: "profile.html", label: "tab.profile" },
         { key: "faq", href: "faq.html", label: "tab.faq" },
     ];
