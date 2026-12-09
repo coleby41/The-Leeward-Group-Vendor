@@ -884,3 +884,8 @@ body.vp-shell--public .vp-top__right { margin-left: auto; }
 .vp-pcard__next { font-size: 12px; font-weight: 600; text-align: right; }
 .vp-pcard__next.is-mine { color: #7A4A12; }
 @media (prefers-reduced-motion: reduce) { .vp-pcard, .vp-pcard:hover { transition: none; transform: none; } }
+
+/* Shared project files (2026-12-08, js/project-files-shared.js) */
+.vp-sf-group + .vp-sf-group { margin-top: 14px; }
+.vp-sf-group .company-card-label { display: block; margin-bottom: 4px; }
+.vp-sf-icon { color: var(--accent); display: inline-flex; flex: 0 0 auto; }
