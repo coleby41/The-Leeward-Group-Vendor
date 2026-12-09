@@ -17,6 +17,7 @@
 <script src="js/config.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/i18n-po.js"></script>
+<script src="js/i18n-help.js"></script>
 <script src="js/portal.js"></script>
 </head>
 <body>
@@ -84,7 +85,7 @@
     // Already signed in? Go straight in.
     if (VP.getSession()) {
         VP.api("vendor-api", "me").then(d => {
-            if (d && d.ok) location.replace(d.company ? (next || "invites.html") : "pending.html");
+            if (d && d.ok) location.replace(d.company ? (next || "home.html") : "pending.html");
         });
     }
 

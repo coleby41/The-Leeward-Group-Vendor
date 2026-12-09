@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en" data-title="title.help">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
+<title>Vendor Portal – Help Center</title>
+<link rel="icon" type="image/png" href="assets/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/portal.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/theme.css">
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/i18n-po.js"></script>
+<script src="js/i18n-help.js"></script>
+<script src="js/portal.js"></script>
+</head>
+<body>
+<main class="main-content">
+  <!-- Vendor Help Center (2026-12-08). Open to everyone: signed in it uses
+       the portal's top bar, signed out a public one. The FAQ is the first
+       article; the rest are planned and marked "Coming soon". -->
+  <section class="vp-help-band">
+    <h1 data-i18n="help.title"></h1>
+    <p data-i18n="help.intro"></p>
+    <label class="vp-help-search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+      <input type="search" id="helpSearch" autocomplete="off" data-i18n-ph="help.search" data-i18n-aria="help.search">
+    </label>
+  </section>
+
+  <div id="helpResults" class="vp-card hidden" aria-live="polite"></div>
+
+  <div id="helpBrowse">
+    <a class="vp-help-start" href="faq.html">
+      <span><span class="vp-help-start__kicker" data-i18n="help.startHere"></span><strong data-i18n="help.faqTitle"></strong><span data-i18n="help.faqBody"></span></span>
+      <span class="vp-help-start__go"><span data-i18n="help.readFaq"></span> ›</span>
+    </a>
+    <div class="vp-help-grid" id="helpGrid"></div>
+  </div>
+</main>
+<script src="js/help.js"></script>
+</body>
+</html>

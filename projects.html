@@ -17,7 +17,9 @@
 <script src="js/config.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/i18n-po.js"></script>
+<script src="js/i18n-help.js"></script>
 <script src="js/portal.js"></script>
+<script src="js/project-card.js"></script>
 </head>
 <body>
 <main class="main-content">
@@ -28,6 +30,8 @@
       <h1 data-i18n="projects.title"></h1>
       <p data-i18n="projects.intro"></p>
     </div>
+    <!-- Billing has no top-bar tab since 2026-12-08: it lives under Projects. -->
+    <a class="vp-btn-ghost" href="invoices.html" data-i18n="projects.billing"></a>
   </div>
   <div id="projectsBody"><p class="auth-inline-copy" data-i18n="loading"></p></div>
 </main>

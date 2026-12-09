@@ -17,117 +17,120 @@
 <script src="js/config.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/i18n-po.js"></script>
+<script src="js/i18n-help.js"></script>
 <script src="js/portal.js"></script>
 </head>
 <body>
-<div class="auth-page auth-page--login vp-auth-page vp-auth-page--wide vp-apply-bg">
-  <div class="auth-shell auth-shell--solo">
-    <div class="auth-card">
-      <div class="auth-card__brand">
-        <div class="brand-mark">
-          <img class="vp-auth-logo" src="assets/leeward-mark.png" alt="" width="40" height="35">
-          <div>
-            <div class="brand-title">The Leeward Group</div>
-            <div class="brand-subtitle" data-i18n="brand.sub">Vendor Portal</div>
-          </div>
-        </div>
-      </div>
-
-      <h1 data-i18n="faq.title"></h1>
-      <p data-i18n="faq.intro"></p>
-
-      <div class="faq-list">
-        <h2 class="faq-section" data-i18n="faq.sec.start"></h2>
-        <details class="faq-item" open>
+<main class="main-content">
+  <!-- Vendor FAQ (2026-12-08): the first Help Center article. Open to
+       everyone (linked from the sign-in page too). Answers live in
+       js/i18n.js (faq.q1–q17 / faq.a1Html–a17Html), EN and ES. -->
+  <nav class="vp-crumbs" aria-label="Breadcrumb"><a href="help.html" data-i18n="faq.crumbHelp"></a> › <span data-i18n="help.cat.start"></span> › <span aria-current="page" data-i18n="help.faqTitle"></span></nav>
+  <div class="vp-article-layout">
+    <article class="vp-card vp-article">
+      <h1 data-i18n="help.faqTitle"></h1>
+      <p class="vp-article__lede" data-i18n="faq.updated"></p>
+      <div class="vp-faq">
+        <h2 class="vp-faq__section" id="sec-start" data-i18n="faq.sec.start"></h2>
+        <details class="vp-faq__item" id="q1">
           <summary data-i18n="faq.q1"></summary>
-          <div class="faq-body" data-i18n-html="faq.a1Html"></div>
+          <div class="vp-faq__body" data-i18n-html="faq.a1Html"></div>
         </details>
-        <details class="faq-item">
+        <details class="vp-faq__item" id="q2">
           <summary data-i18n="faq.q2"></summary>
-          <div class="faq-body" data-i18n-html="faq.a2Html"></div>
+          <div class="vp-faq__body" data-i18n-html="faq.a2Html"></div>
         </details>
-        <details class="faq-item">
+        <details class="vp-faq__item" id="q3">
           <summary data-i18n="faq.q3"></summary>
-          <div class="faq-body" data-i18n-html="faq.a3Html"></div>
+          <div class="vp-faq__body" data-i18n-html="faq.a3Html"></div>
         </details>
-        <details class="faq-item">
+        <details class="vp-faq__item" id="q4">
           <summary data-i18n="faq.q4"></summary>
-          <div class="faq-body" data-i18n-html="faq.a4Html"></div>
+          <div class="vp-faq__body" data-i18n-html="faq.a4Html"></div>
         </details>
-        <details class="faq-item">
+        <details class="vp-faq__item" id="q5">
           <summary data-i18n="faq.q5"></summary>
-          <div class="faq-body" data-i18n-html="faq.a5Html"></div>
+          <div class="vp-faq__body" data-i18n-html="faq.a5Html"></div>
         </details>
-        <details class="faq-item">
+        <details class="vp-faq__item" id="q6">
           <summary data-i18n="faq.q6"></summary>
-          <div class="faq-body" data-i18n-html="faq.a6Html"></div>
+          <div class="vp-faq__body" data-i18n-html="faq.a6Html"></div>
         </details>
-        <h2 class="faq-section" data-i18n="faq.sec.signin"></h2>
-        <details class="faq-item">
+        <h2 class="vp-faq__section" id="sec-signin" data-i18n="faq.sec.signin"></h2>
+        <details class="vp-faq__item" id="q7">
           <summary data-i18n="faq.q7"></summary>
-          <div class="faq-body" data-i18n-html="faq.a7Html"></div>
+          <div class="vp-faq__body" data-i18n-html="faq.a7Html"></div>
         </details>
-        <details class="faq-item">
+        <details class="vp-faq__item" id="q8">
           <summary data-i18n="faq.q8"></summary>
-          <div class="faq-body" data-i18n-html="faq.a8Html"></div>
+          <div class="vp-faq__body" data-i18n-html="faq.a8Html"></div>
         </details>
-        <h2 class="faq-section" data-i18n="faq.sec.bidding"></h2>
-        <details class="faq-item">
+        <h2 class="vp-faq__section" id="sec-bidding" data-i18n="faq.sec.bidding"></h2>
+        <details class="vp-faq__item" id="q9">
           <summary data-i18n="faq.q9"></summary>
-          <div class="faq-body" data-i18n-html="faq.a9Html"></div>
+          <div class="vp-faq__body" data-i18n-html="faq.a9Html"></div>
         </details>
-        <details class="faq-item">
+        <details class="vp-faq__item" id="q10">
           <summary data-i18n="faq.q10"></summary>
-          <div class="faq-body" data-i18n-html="faq.a10Html"></div>
+          <div class="vp-faq__body" data-i18n-html="faq.a10Html"></div>
         </details>
-        <h2 class="faq-section" data-i18n="faq.sec.award"></h2>
-        <details class="faq-item">
+        <h2 class="vp-faq__section" id="sec-award" data-i18n="faq.sec.award"></h2>
+        <details class="vp-faq__item" id="q11">
           <summary data-i18n="faq.q11"></summary>
-          <div class="faq-body" data-i18n-html="faq.a11Html"></div>
+          <div class="vp-faq__body" data-i18n-html="faq.a11Html"></div>
         </details>
-        <details class="faq-item">
+        <details class="vp-faq__item" id="q12">
           <summary data-i18n="faq.q12"></summary>
-          <div class="faq-body" data-i18n-html="faq.a12Html"></div>
+          <div class="vp-faq__body" data-i18n-html="faq.a12Html"></div>
         </details>
-        <details class="faq-item">
+        <details class="vp-faq__item" id="q13">
           <summary data-i18n="faq.q13"></summary>
-          <div class="faq-body" data-i18n-html="faq.a13Html"></div>
+          <div class="vp-faq__body" data-i18n-html="faq.a13Html"></div>
         </details>
-        <details class="faq-item">
+        <details class="vp-faq__item" id="q14">
           <summary data-i18n="faq.q14"></summary>
-          <div class="faq-body" data-i18n-html="faq.a14Html"></div>
+          <div class="vp-faq__body" data-i18n-html="faq.a14Html"></div>
         </details>
-        <details class="faq-item">
+        <details class="vp-faq__item" id="q15">
           <summary data-i18n="faq.q15"></summary>
-          <div class="faq-body" data-i18n-html="faq.a15Html"></div>
+          <div class="vp-faq__body" data-i18n-html="faq.a15Html"></div>
         </details>
-        <h2 class="faq-section" data-i18n="faq.sec.account"></h2>
-        <details class="faq-item">
+        <h2 class="vp-faq__section" id="sec-account" data-i18n="faq.sec.account"></h2>
+        <details class="vp-faq__item" id="q16">
           <summary data-i18n="faq.q16"></summary>
-          <div class="faq-body" data-i18n-html="faq.a16Html"></div>
+          <div class="vp-faq__body" data-i18n-html="faq.a16Html"></div>
         </details>
-        <details class="faq-item">
+        <details class="vp-faq__item" id="q17">
           <summary data-i18n="faq.q17"></summary>
-          <div class="faq-body" data-i18n-html="faq.a17Html"></div>
+          <div class="vp-faq__body" data-i18n-html="faq.a17Html"></div>
         </details>
       </div>
-
       <p class="faq-disclaimer" data-i18n="faq.disclaimer"></p>
-
-      <div class="auth-options" style="border-top: 1px solid var(--border); padding-top: 16px; margin-top: 18px">
-        <a href="index.html" class="auth-link" id="faqBack" data-i18n="faq.back"></a>
-      </div>
-    </div>
+    </article>
+    <aside class="vp-article-rail">
+      <section class="vp-card"><h2 data-i18n="faq.inArticle"></h2><nav class="vp-rail-links" aria-label="In this article"><a href="#sec-start" data-i18n="faq.sec.start"></a><a href="#sec-signin" data-i18n="faq.sec.signin"></a><a href="#sec-bidding" data-i18n="faq.sec.bidding"></a><a href="#sec-award" data-i18n="faq.sec.award"></a><a href="#sec-account" data-i18n="faq.sec.account"></a></nav></section>
+      <section class="vp-card"><h2 data-i18n="faq.related"></h2>
+        <ul class="vp-rail-soon"><li><span data-i18n="help.a.payreq"></span> · <span data-i18n="faq.soonShort"></span></li><li><span data-i18n="help.a.coi"></span> · <span data-i18n="faq.soonShort"></span></li><li><span data-i18n="help.a.sign"></span> · <span data-i18n="faq.soonShort"></span></li></ul></section>
+      <section class="vp-card"><h2 data-i18n="faq.stillTitle"></h2><p class="vp-card__text" data-i18n-html="faq.contactHtml"></p></section>
+    </aside>
   </div>
-</div>
+</main>
 <script>
-// Signed in? "Back" goes to the portal instead of the sign-in page.
-if (VP.getSession()) {
-    const back = document.getElementById("faqBack");
-    back.href = "invites.html";
-    back.dataset.i18n = "faq.backPortal";
-    back.textContent = VP.t("faq.backPortal");
-}
+(async function () {
+    "use strict";
+    // Signed in: the portal's top bar. Signed out: the public one.
+    if (VP.getSession()) {
+        const me = await VP.requireMe({ allowPending: true });
+        if (me.error) VP.renderPublicShell(); else VP.renderShell("account");
+    } else VP.renderPublicShell();
+    // A link to one question (faq.html#q16, Help Center search) opens it.
+    const openHash = () => {
+        const el = location.hash && document.querySelector(location.hash.replace(/[^#\w-]/g, ""));
+        if (el && el.tagName === "DETAILS") { el.open = true; el.scrollIntoView({ block: "start" }); }
+    };
+    openHash();
+    window.addEventListener("hashchange", openHash);
+})();
 </script>
 </body>
 </html>

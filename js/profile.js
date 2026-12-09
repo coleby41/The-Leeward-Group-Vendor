@@ -8,7 +8,7 @@
     let prefetch = first.cached ? Promise.resolve(first.cached) : first.fresh;
     const me = await VP.requireMe();
     if (me.error) return pageError(me.error);
-    VP.renderShell("profile");
+    VP.renderShell("account");
 
     let prof = null;            // profile response
     let addingTeammate = false;
@@ -337,6 +337,10 @@
     if (!(await load())) return;
     renderAll();
     $("profileGrid").classList.remove("hidden");
+    // "Team logins" in the account menu opens profile.html#team (2026-12-08).
+    const jumpToTeam = () => { if (location.hash === "#team") $("team").scrollIntoView({ block: "start" }); };
+    jumpToTeam();
+    window.addEventListener("hashchange", jumpToTeam);
 
     const rerender = () => renderAll({ company: snapshot($("companyForm")), team: snapshot($("teamForm")), me: snapshot($("meForm")), docs: snapshot($("docForm")) });
     document.addEventListener("vp:lang", rerender);

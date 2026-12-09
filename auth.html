@@ -17,6 +17,7 @@
 <script src="js/config.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/i18n-po.js"></script>
+<script src="js/i18n-help.js"></script>
 <script src="js/portal.js"></script>
 </head>
 <body>
@@ -52,7 +53,7 @@
     if (res.ok && res.session) {
         VP.setSession(res.session);
         if (res.language) VP.setLang(res.language, { save: false });
-        location.replace(res.redirect_to || "invites.html");
+        location.replace(res.redirect_to || "home.html");
         return;
     }
     let code = res.error || "link_invalid";

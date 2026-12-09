@@ -107,6 +107,57 @@
             </div>`;
     }
 
+    /* ---------- price list (Bid Leveling, 2026-11-24) ----------
+       Invites that list cost codes + buildings ask for one price per
+       building for each, instead of one total. The total is worked out here
+       and again by vendor-api. Old invites (no lines) keep the single total. */
+    function lines() { return Array.isArray(state.lines) ? state.lines : []; }
+    function lineName(l) { return `p:${l.area_id}|${l.cost_code}`; }
+    function parsePrice(text) {
+        const cleaned = String(text || "").replace(/[$,\s]/g, "");
+        if (cleaned === "") return null;
+        return /^\d+(\.\d{1,2})?$/.test(cleaned) ? Number(cleaned) : NaN;
+    }
+
+    function priceListHtml() {
+        const groups = [];
+        lines().forEach(l => {
+            let g = groups.find(x => x.area_id === l.area_id);
+            if (!g) { g = { area_id: l.area_id, name: l.area_name, count: l.building_count, site: l.site_wide, numbers: l.building_numbers, items: [] }; groups.push(g); }
+            g.items.push(l);
+        });
+        return `
+            <div class="vp-prices">
+                <p class="company-form-section-title" style="margin:0">${esc(t("bid.pricesTitle"))}</p>
+                <p class="auth-inline-copy" style="margin:0">${esc(t("bid.pricesHint"))}</p>
+                ${groups.map(g => `
+                <div class="vp-price-group">
+                    <div class="vp-price-group-head">
+                        <strong>${esc(g.name)}</strong>
+                        <span>${esc(g.site ? t("bid.siteWide") : t("bid.buildings", { n: g.count }))}${g.numbers ? ` · #${esc(String(g.numbers).split(/\s*,\s*/).join(", #"))}` : ""}</span>
+                    </div>
+                    ${g.items.map(l => `
+                    <label class="vp-price-row">
+                        <span class="vp-price-label"><span class="vp-price-code">${esc(l.cost_code)}</span>${esc(l.description)}</span>
+                        <span class="bid-money-input"><span>$</span><input type="text" name="${esc(lineName(l))}" inputmode="decimal" placeholder="${esc(g.site ? t("bid.price") : t("bid.perBuilding"))}" autocomplete="off" value="${l.amount != null ? esc(String(l.amount)) : ""}" aria-label="${esc(`${l.description} — ${g.name}`)}"></span>
+                    </label>`).join("")}
+                </div>`).join("")}
+                <div class="vp-price-total"><span>${esc(t("bid.total"))}</span><strong id="priceTotal">$0</strong></div>
+            </div>`;
+    }
+
+    function updatePriceTotal() {
+        const form = $("bidForm");
+        const el = $("priceTotal");
+        if (!form || !el) return;
+        let total = 0;
+        lines().forEach(l => {
+            const v = parsePrice(form.elements[lineName(l)] && form.elements[lineName(l)].value);
+            if (Number.isFinite(v)) total += v * (l.building_count || 1);
+        });
+        el.textContent = VP.fmtMoney(total);
+    }
+
     function renderResponse(keep) {
         const { invite: inv, package: pkg } = state;
         $("statusChip").innerHTML = statusChip(inv);
@@ -131,9 +182,10 @@
             ${currentBidHtml(inv)}
             ${hasBid ? `<p class="auth-inline-copy" style="margin-top:10px">${esc(t("bid.updateHint"))}</p>` : ""}
             <form class="auth-form" id="bidForm" style="margin-top: 16px" novalidate>
+                ${lines().length ? priceListHtml() : `
                 <label class="auth-field">${esc(t("bid.amount"))}
                     <span class="bid-money-input"><span>$</span><input type="text" name="amount" inputmode="decimal" placeholder="0.00" autocomplete="off"></span>
-                </label>
+                </label>`}
                 <label class="auth-field">${esc(t("bid.pdf"))}
                     <input type="file" name="file" accept="application/pdf,.pdf">
                 </label>
@@ -164,6 +216,7 @@
         if (keep) {
             const f = $("bidForm") || $("declineForm");
             if (f) Object.entries(keep).forEach(([k, v]) => { if (f.elements[k] && f.elements[k].type !== "file") f.elements[k].value = v; });
+            updatePriceTotal();
         }
         wireResponse();
     }
@@ -171,6 +224,8 @@
     function wireResponse() {
         $("responseBody").querySelectorAll(".bid-choice-btn").forEach(btn => btn.addEventListener("click", () => pick(btn.dataset.choice)));
         $("bidForm")?.addEventListener("submit", submitBid);
+        $("bidForm")?.addEventListener("input", updatePriceTotal);
+        updatePriceTotal();
         $("declineForm")?.addEventListener("submit", sendDecline);
     }
 
@@ -196,13 +251,24 @@
         e.preventDefault();
         if (busy) return;
         const form = e.target;
-        const amountText = form.elements.amount.value.trim();
-        const amount = Number(amountText.replace(/[$,\s]/g, ""));
         const file = form.elements.file.files[0];
         const missing = [];
-        if (!(amount > 0)) missing.push("amount");
+        let amount = null, prices = null;
+        if (lines().length) {
+            // One price per building per line; blank = not pricing that line.
+            prices = [];
+            lines().forEach(l => {
+                const v = parsePrice(form.elements[lineName(l)].value);
+                if (Number.isNaN(v)) missing.push(lineName(l));
+                else if (v !== null) prices.push({ area_id: l.area_id, cost_code: l.cost_code, amount: v });
+            });
+            if (!missing.length && !prices.some(p => p.amount > 0)) missing.push(lineName(lines()[0]));
+        } else {
+            amount = Number(form.elements.amount.value.trim().replace(/[$,\s]/g, ""));
+            if (!(amount > 0)) missing.push("amount");
+        }
         if (!file) missing.push("file");
-        if (missing.length) { VP.markFields(form, missing); message(VP.errText(missing[0] === "amount" ? "bad_amount" : "missing_file"), "error"); return; }
+        if (missing.length) { VP.markFields(form, missing); message(VP.errText(missing[0] === "file" ? "missing_file" : "bad_amount"), "error"); return; }
         if (!/\.pdf$/i.test(file.name)) { VP.markFields(form, ["file"]); message(VP.errText("pdf_only"), "error"); return; }
         VP.markFields(form, []);
 
@@ -216,7 +282,7 @@
             if (!slot.ok) { message(VP.errText(slot.error), "error"); return; }
             if (!(await VP.uploadToSlot(slot, file))) { message(VP.errText("upload"), "error"); return; }
             btn.textContent = t("bid.sending");
-            const res = await VP.api("vendor-api", "submit_bid", { id, amount, notes: form.elements.notes.value.trim(), path: slot.path, file_name: file.name });
+            const res = await VP.api("vendor-api", "submit_bid", { id, amount, prices, notes: form.elements.notes.value.trim(), path: slot.path, file_name: file.name });
             if (!res.ok) { VP.markFields(form, res.fields || []); message(VP.errText(res.error), "error"); return; }
             await load();
             flash = { text: t("bid.done"), type: "success" };

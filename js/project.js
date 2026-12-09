@@ -305,6 +305,32 @@
         return `<span class="chip chip--warning">${esc(t("coiStatus.notOnFile"))}</span>`;
     }
 
+    // Every certificate uploaded for this project, newest first, with its
+    // General Liability dates and where Leeward's check stands.
+    function certRows(c) {
+        const certs = (c.certificates || []).filter(x => x.file_id);
+        if (!certs.length && c.file) certs.push({ file_id: c.file.id, name: c.file.name, uploaded_at: c.file.uploaded_at, status: "pending" });
+        if (!certs.length) return "";
+        const chipFor = x => x.status === "verified" ? `<span class="chip chip--success">${esc(t("cert.verified"))}</span>`
+            : x.status === "rejected" ? `<span class="chip chip--danger">${esc(t("cert.rejected"))}</span>`
+            : `<span class="chip chip--muted">${esc(t("cert.pending"))}</span>`;
+        const dates = x => x.gl_effective_on && x.gl_expires_on
+            ? t("cert.dates", { from: VP.fmtDay(x.gl_effective_on), to: VP.fmtDay(x.gl_expires_on) })
+            : t("cert.noDates");
+        return `
+            ${certs.length > 1 ? `<p class="auth-inline-copy" style="margin:4px 0">${esc(t("project.coiHistory"))}</p>` : ""}
+            ${certs.map(x => `
+            <div class="bid-file-row">
+                <span class="bid-file-row-name">${esc(x.name || t("project.coiTitle"))}
+                    <span class="bid-cell-sub">${esc(dates(x))} · ${esc(t("project.coiUploaded", { date: VP.fmtDay(x.uploaded_at) }))}</span>
+                    ${x.reject_reason ? `<span class="bid-cell-sub">${esc(x.reject_reason)}</span>` : ""}
+                </span>
+                ${chipFor(x)}
+                <button type="button" class="workbook-btn" style="flex:0 0 auto" data-view="${esc(x.file_id)}">${esc(t("btn.view"))}</button>
+                <button type="button" class="workbook-btn workbook-btn--download" style="flex:0 0 auto" data-file="${esc(x.file_id)}">${esc(t("btn.download"))}</button>
+            </div>`).join("")}`;
+    }
+
     function renderDocs() {
         const c = state.project.coi;
         const tpl = state.project.coi_template;
@@ -318,12 +344,7 @@
             <div class="vendor-profile-section">
                 <span class="company-card-label">${esc(t("project.coiTitle"))}</span>
                 <p class="auth-inline-copy" style="margin:4px 0 8px">${esc(exempt ? t("project.coiExempt") : c.file ? "" : t("project.coiNeeded"))}</p>
-                ${c.file ? `
-                <div class="bid-file-row">
-                    <span class="bid-file-row-name">${esc(c.file.name)}<span class="bid-cell-sub">${esc(t("project.coiUploaded", { date: VP.fmtDay(c.file.uploaded_at) }))}</span></span>
-                    <button type="button" class="workbook-btn" style="flex:0 0 auto" data-view="${esc(c.file.id)}">${esc(t("btn.view"))}</button>
-                    <button type="button" class="workbook-btn workbook-btn--download" style="flex:0 0 auto" data-file="${esc(c.file.id)}">${esc(t("btn.download"))}</button>
-                </div>` : ""}
+                ${certRows(c)}
                 ${exempt || !tpl ? "" : `
                 <form class="auth-form vp-doc-form" id="coiForm" novalidate>
                     <label class="auth-field">${esc(t("coi.file"))}<input type="file" name="file" accept="application/pdf,.pdf"></label>
@@ -349,9 +370,10 @@
         if (!/\.pdf$/i.test(file.name)) { VP.markFields(form, ["file"]); VP.setMessage(msg, VP.errText("pdf_only"), "error"); return; }
         VP.markFields(form, []);
         VP.setMessage(msg, "");
-        // Ask about the expiration date first (same as on file, or a new one).
-        const answer = await askExpiration();
+        // Ask for the General Liability policy dates printed on this certificate.
+        const answer = await askPolicyDates();
         if (!answer) return;
+        const renewal = !state.project.locked;
 
         busy = true;
         const btn = $("coiUploadBtn");
@@ -360,16 +382,13 @@
             const slot = await VP.api("vendor-api", "project_coi_upload_url", { project_id: id, file_name: file.name });
             if (!slot.ok) { VP.setMessage(msg, VP.errText(slot.error), "error"); return; }
             if (!(await VP.uploadToSlot(slot, file))) { VP.setMessage(msg, VP.errText("upload"), "error"); return; }
-            const res = await VP.api("vendor-api", "save_project_coi", { project_id: id, path: slot.path, file_name: file.name });
+            const res = await VP.api("vendor-api", "save_project_coi", {
+                project_id: id, path: slot.path, file_name: file.name,
+                gl_effective_on: answer.from, gl_expires_on: answer.to,
+            });
             if (!res.ok) { VP.setMessage(msg, VP.errText(res.error), "error"); return; }
-            let dateChanged = false;
-            if (answer.date && answer.date !== state.company_coi.expires_on) {
-                const d = await VP.api("vendor-api", "set_coi_date", { expires_on: answer.date });
-                if (!d.ok) { VP.setMessage(msg, VP.errText(d.error), "error"); return; }
-                dateChanged = true;
-            }
             await load();
-            flash = { text: t(dateChanged ? "coiPop.dateSaved" : "project.coiDone"), type: "success" };
+            flash = { text: t(renewal ? "project.coiRenewalDone" : "project.coiDone"), type: "success" };
             if (state.project.locked || startedLocked) renderAll(); else renderDocs();
             VP.refreshInviteBadge();
         } finally {
@@ -378,12 +397,10 @@
         }
     }
 
-    // Popup: is this COI's expiration date the same as the one on file? The
-    // date can be changed right here. Resolves { date } or null (cancelled).
-    function askExpiration() {
+    // Popup: the General Liability policy dates printed on this certificate.
+    // Leeward checks them against the PDF. Resolves { from, to } or null (cancelled).
+    function askPolicyDates() {
         return new Promise(resolve => {
-            const onFile = state.company_coi.expires_on || "";
-            let choice = onFile ? "same" : "different";
             const overlay = document.createElement("div");
             overlay.className = "popup-overlay";
             overlay.id = "coiDateOverlay";
@@ -391,15 +408,13 @@
                 <div class="popup workbook-popup" role="dialog" aria-modal="true" aria-labelledby="coiDateTitle">
                     <h2 id="coiDateTitle">${esc(t("coiPop.title"))}</h2>
                     <form class="auth-form" id="coiDateForm" novalidate>
-                        ${onFile ? `
                         <p class="auth-inline-copy" style="margin:0">${esc(t("coiPop.ask"))}</p>
-                        <p style="margin:0;font-weight:700">${esc(t("coiPop.onFile", { date: VP.fmtDay(onFile) }))}</p>
-                        <div class="bid-choice-group" role="radiogroup" aria-label="${esc(t("coiPop.ask"))}">
-                            <button type="button" role="radio" class="bid-choice-btn" data-pick="same">${esc(t("coiPop.same"))}</button>
-                            <button type="button" role="radio" class="bid-choice-btn" data-pick="different">${esc(t("coiPop.different"))}</button>
-                        </div>` : `<p class="auth-inline-copy" style="margin:0">${esc(t("coiPop.noDate"))}</p>`}
-                        <label class="auth-field" id="coiDateField">${esc(t("coiPop.date"))}
-                            <input type="date" name="expires_on" value="${esc(onFile)}">
+                        <p class="auth-inline-copy" style="margin:0">${esc(t("coiPop.hint"))}</p>
+                        <label class="auth-field">${esc(t("coiPop.from"))}
+                            <input type="date" name="gl_effective_on" required>
+                        </label>
+                        <label class="auth-field">${esc(t("coiPop.to"))}
+                            <input type="date" name="gl_expires_on" required>
                         </label>
                         <p class="auth-message hidden" id="coiDateMessage" role="alert"></p>
                         <div class="popup-buttons">
@@ -411,15 +426,7 @@
             document.body.appendChild(overlay);
             document.body.classList.add("popup-active");
             const form = overlay.querySelector("#coiDateForm");
-            const input = form.elements.expires_on;
-            const sync = () => {
-                overlay.querySelectorAll("[data-pick]").forEach(b => {
-                    const on = b.dataset.pick === choice;
-                    b.classList.toggle("is-selected", on);
-                    b.setAttribute("aria-checked", String(on));
-                });
-                overlay.querySelector("#coiDateField").classList.toggle("hidden", choice === "same");
-            };
+            const message = overlay.querySelector("#coiDateMessage");
             const close = result => {
                 overlay.remove();
                 if (!document.querySelector(".popup-overlay:not(.hidden)")) document.body.classList.remove("popup-active");
@@ -427,30 +434,22 @@
                 resolve(result);
             };
             const onKey = ev => { if (ev.key === "Escape") close(null); };
-            input.addEventListener("input", () => { VP.markFields(form, []); VP.setMessage(overlay.querySelector("#coiDateMessage"), ""); });
             document.addEventListener("keydown", onKey);
+            form.addEventListener("input", () => { VP.markFields(form, []); VP.setMessage(message, ""); });
             overlay.addEventListener("click", ev => {
-                if (ev.target === overlay || ev.target.closest('[data-pop="cancel"]')) { close(null); return; }
-                const pick = ev.target.closest("[data-pick]");
-                if (pick) {
-                    choice = pick.dataset.pick;
-                    if (choice === "different") { if (input.value === onFile) input.value = ""; sync(); input.focus(); }
-                    else { input.value = onFile; sync(); }
-                }
+                if (ev.target === overlay || ev.target.closest('[data-pop="cancel"]')) close(null);
             });
             form.addEventListener("submit", ev => {
                 ev.preventDefault();
-                if (choice === "same") { close({ date: onFile }); return; }
-                const v = input.value;
-                if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) {
-                    VP.markFields(form, ["expires_on"]);
-                    VP.setMessage(overlay.querySelector("#coiDateMessage"), VP.errText("missing_fields"), "error");
-                    return;
-                }
-                close({ date: v });
+                const from = form.elements.gl_effective_on.value;
+                const to = form.elements.gl_expires_on.value;
+                const day = v => /^\d{4}-\d{2}-\d{2}$/.test(v);
+                const missing = [!day(from) && "gl_effective_on", !day(to) && "gl_expires_on"].filter(Boolean);
+                if (missing.length) { VP.markFields(form, missing); VP.setMessage(message, VP.errText("missing_fields"), "error"); return; }
+                if (to <= from) { VP.markFields(form, ["gl_expires_on"]); VP.setMessage(message, VP.errText("bad_dates"), "error"); return; }
+                close({ from, to });
             });
-            sync();
-            (choice === "same" ? overlay.querySelector('[data-pick="same"]') : input).focus();
+            form.elements.gl_effective_on.focus();
         });
     }
 

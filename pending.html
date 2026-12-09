@@ -17,6 +17,7 @@
 <script src="js/config.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/i18n-po.js"></script>
+<script src="js/i18n-help.js"></script>
 <script src="js/portal.js"></script>
 </head>
 <body>
@@ -55,7 +56,7 @@
 
     const data = await VP.requireMe({ allowPending: true });
     if (data.error) { $("loading").innerHTML = `<p class="auth-message error">${esc(VP.errText(data.error))}</p>`; return; }
-    if (data.company) { location.replace("invites.html"); return; }
+    if (data.company) { location.replace("home.html"); return; }
 
     function render() {
         const u = data.user;
