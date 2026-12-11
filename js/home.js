@@ -53,6 +53,7 @@
         (state.projects || []).forEach(p => {
             if (!p.locked) return;
             const d = VP.projectTodo(p);
+            if (d.proposal) list.push(item(`${t("home.kindContract")} · ${p.name}`, t("home.proposalNeeded"), "", t("proposal.upload"), projectLink(p.id)));
             if (d.sign) list.push(item(`${t("home.kindContract")} · ${p.name}`, t("home.signContract"), "", t("home.signBtn"), projectLink(p.id)));
             if (d.coi) list.push(item(`${t("home.kindInsurance")} · ${p.name}`, t("home.coiNeeded"), "", t("project.coiUpload"), projectLink(p.id)));
             if (d.w9) w9Needed = true;

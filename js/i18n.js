@@ -54,6 +54,11 @@ window.VP_STRINGS = {
         "home.openProject": "Open project",
         "col.action": "Action",
         "projects.nextSign": "Contract ready to sign",
+        // Proposal for the contract (2026-12-11)
+        "projects.nextProposal": "Upload your proposal",
+        "home.proposalNeeded": "Upload your proposal for the contract",
+        "err.not_requested": "The Leeward Group isn't asking for a proposal on this project anymore.",
+        "proposal.upload": "Upload proposal",
         "projects.nextWaiting": "Awaiting contract from Leeward",
         "projects.nextW9": "W-9 outstanding",
         "projects.nextCoi": "COI outstanding",
@@ -613,6 +618,11 @@ window.VP_STRINGS = {
         "home.openProject": "Abrir proyecto",
         "col.action": "Acción",
         "projects.nextSign": "Contrato listo para firmar",
+        // Propuesta para el contrato (2026-12-11)
+        "projects.nextProposal": "Suba su propuesta",
+        "home.proposalNeeded": "Suba su propuesta para el contrato",
+        "err.not_requested": "The Leeward Group ya no está pidiendo una propuesta para este proyecto.",
+        "proposal.upload": "Subir propuesta",
         "projects.nextWaiting": "Esperando el contrato de Leeward",
         "projects.nextW9": "Falta el W-9",
         "projects.nextCoi": "Falta el COI",

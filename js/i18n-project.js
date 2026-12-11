@@ -6,6 +6,12 @@
 (function () {
     const S = window.VP_STRINGS = window.VP_STRINGS || { en: {}, es: {} };
     Object.assign(S.en, {
+        // Proposal for the contract (Contract Builder › Exhibit E, 2026-12-11)
+        "proposal.help": "The Leeward Group needs your proposal to finish your contract. Upload it below, then your contract will show up here to sign.",
+        "proposal.asked": "Requested {date}",
+        "proposal.dropHtml": "<strong>Choose your proposal PDF</strong> or drag it here",
+        "proposal.file": "Proposal PDF",
+        "proposal.done": "Proposal uploaded. The Leeward Group will finish your contract and send it to you to sign.",
         "tab.overview": "Overview",
         "tab.billing": "Billing",
         "tab.files": "Files",
@@ -79,6 +85,12 @@
         "sch.status.on_hold": "On hold",
     });
     Object.assign(S.es, {
+        // Propuesta para el contrato (Contract Builder › Anexo E, 2026-12-11)
+        "proposal.help": "The Leeward Group necesita su propuesta para terminar su contrato. Súbala abajo y luego su contrato aparecerá aquí para firmarlo.",
+        "proposal.asked": "Solicitada el {date}",
+        "proposal.dropHtml": "<strong>Elija el PDF de su propuesta</strong> o arrástrelo aquí",
+        "proposal.file": "PDF de la propuesta",
+        "proposal.done": "Propuesta subida. The Leeward Group terminará su contrato y se lo enviará para firmar.",
         "tab.overview": "Resumen",
         "tab.billing": "Facturación",
         "tab.files": "Archivos",

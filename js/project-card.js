@@ -24,6 +24,7 @@
         if (p.locked) {
             const c = p.checklist || {};
             const d = VP.projectTodo(p);
+            if (d.proposal) return [true, t("projects.nextProposal")];
             if (d.sign) return [true, t("projects.nextSign")];
             if (d.w9) return [true, t("projects.nextW9")];
             if (d.coi) return [true, t("projects.nextCoi")];

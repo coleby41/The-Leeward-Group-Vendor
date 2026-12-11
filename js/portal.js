@@ -169,7 +169,7 @@
     // Bump CACHE_VERSION whenever vendor-api's answers change shape (new or
     // renamed fields). Copies saved by an older version are thrown away, so
     // a page never flashes a stale copy that's missing the new fields.
-    const CACHE_VERSION = "7"; // 3: projects carry review (2026-11-10); 4: contract initials / Leeward signature (2026-11-19); 5: pos carry payment totals (2026-12-08); 6: review.update_requested_at (2026-12-10); 7: project notes + schedule tabs (2026-12-10)
+    const CACHE_VERSION = "8"; // 8: projects carry proposal_request (2026-12-11); 3: projects carry review (2026-11-10); 4: contract initials / Leeward signature (2026-11-19); 5: pos carry payment totals (2026-12-08); 6: review.update_requested_at (2026-12-10); 7: project notes + schedule tabs (2026-12-10)
     const CACHE_PREFIX = `vp-c:v${CACHE_VERSION}:`;
     const ME_KEY = `vp-me:v${CACHE_VERSION}`;
     // Drop copies left by older versions (they never match again anyway).
@@ -577,6 +577,8 @@
         const c = (p && p.checklist) || {};
         return {
             sign: !c.contract && p?.contract?.status === "to_sign",
+            // Leeward asked for their proposal to write the contract (2026-12-11).
+            proposal: Boolean(p?.proposal_request),
             w9: !c.w9,
             coi: !c.coi && Boolean(p?.coi_template),
         };
@@ -585,7 +587,7 @@
     function waitingOnLeeward(p) {
         if (!p || !p.locked) return false;
         const d = projectTodo(p);
-        return !d.sign && !d.w9 && !d.coi;
+        return !d.sign && !d.proposal && !d.w9 && !d.coi;
     }
 
     /* ---------- staff preview: banner + view only (2026-11-12) ---------- */

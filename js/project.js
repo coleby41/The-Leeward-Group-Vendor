@@ -142,7 +142,7 @@
         // Highlight the first step the vendor can act on (none when waiting on Leeward).
         const todo = VP.projectTodo(p);
         const waiting = VP.waitingOnLeeward(p);
-        const current = [todo.sign, todo.w9, todo.coi].indexOf(true);
+        const current = [todo.sign || todo.proposal, todo.w9, todo.coi].indexOf(true);
         // Leeward's review (2026-11-10): returned items carry a note; once
         // everything is in, the project waits on Leeward's approval.
         const review = p.review || { status: "open", returned: {} };
@@ -150,9 +150,11 @@
         const ret = key => review.returned && review.returned[key] != null
             ? `<p class="vp-returned" role="alert"><strong>${esc(t("lock.returnedTitle"))}</strong>${review.returned[key] ? ` ${esc(review.returned[key])}` : ""}</p>` : "";
 
-        // 1. Contract
-        const contractHelp = c.contract ? contractLine(k) : (k.status === "to_sign" ? t("lock.fixContract") : t("lock.contractWaiting"));
-        const s1 = step(c.contract, current === 0, 1, t("lock.contract"), contractHelp, contractActions(k), ret("contract"));
+        // 1. Contract. Leeward may first ask for the proposal to put in it
+        //    (Contract Builder › Exhibit E, 2026-12-11): drop the PDF right here.
+        const pr = p.proposal_request;
+        const contractHelp = c.contract ? contractLine(k) : pr ? t("proposal.help") : (k.status === "to_sign" ? t("lock.fixContract") : t("lock.contractWaiting"));
+        const s1 = step(c.contract, current === 0, 1, t("lock.contract"), contractHelp, contractActions(k), ret("contract") + (pr ? proposalForm(pr) : ""));
 
         // 2. W-9
         const s2 = step(c.w9, current === 1, 2, t("lock.w9"), t(c.w9 ? "lock.w9Done" : "lock.fixW9"),
@@ -206,6 +208,7 @@
                 </section>
             </div>`;
         wireDrop();
+        wireProposal();
         $("reqUpdateBtn")?.addEventListener("click", requestUpdate);
     }
 
@@ -242,6 +245,70 @@
             }
             renderAll();
         } finally { busy = false; }
+    }
+
+    /* ---------- Proposal for the contract (2026-12-11) ---------- */
+    function proposalForm(pr) {
+        return `
+            <form id="propForm" novalidate>
+                <p class="vp-step__help" style="margin:0 0 10px">${esc(t("proposal.asked", { date: VP.fmtDay(pr.reminded_at || pr.requested_at) }))}</p>
+                <label class="vp-drop" id="propDrop">
+                    <span class="vp-drop__icon">${ICON_UP}</span>
+                    <span class="vp-drop__title">${VP.tHtml("proposal.dropHtml")}</span>
+                    <span class="vp-drop__hint">${esc(t("lock.dropHint"))}</span>
+                    <span class="vp-drop__file hidden" id="propFileName"></span>
+                    <input type="file" name="file" accept="application/pdf,.pdf" aria-label="${esc(t("proposal.file"))}">
+                </label>
+                <p class="auth-message hidden" id="propMessage" role="alert"></p>
+                <button type="submit" class="auth-button" id="propUploadBtn">${esc(t("proposal.upload"))}</button>
+            </form>`;
+    }
+
+    function wireProposal() {
+        const form = $("propForm");
+        if (!form) return;
+        form.addEventListener("submit", uploadProposal);
+        const drop = $("propDrop");
+        const input = form.elements.file;
+        const show = () => {
+            const name = input.files[0]?.name || "";
+            $("propFileName").textContent = name;
+            $("propFileName").classList.toggle("hidden", !name);
+        };
+        input.addEventListener("change", show);
+        ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("is-over"); }));
+        ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("is-over"); }));
+        drop.addEventListener("drop", e => {
+            if (e.dataTransfer?.files?.length) { input.files = e.dataTransfer.files; show(); }
+        });
+    }
+
+    async function uploadProposal(e) {
+        e.preventDefault();
+        if (busy) return;
+        const form = $("propForm"), msg = $("propMessage");
+        const file = form.elements.file.files[0];
+        if (!file) { VP.markFields(form, ["file"]); VP.setMessage(msg, VP.errText("missing_file"), "error"); return; }
+        if (!/\.pdf$/i.test(file.name)) { VP.markFields(form, ["file"]); VP.setMessage(msg, VP.errText("pdf_only"), "error"); return; }
+        VP.markFields(form, []);
+        VP.setMessage(msg, "");
+        busy = true;
+        const btn = $("propUploadBtn");
+        btn.disabled = true; btn.textContent = t("docs.uploading");
+        try {
+            const slot = await VP.api("vendor-api", "proposal_upload_url", { project_id: id, file_name: file.name });
+            if (!slot.ok) { VP.setMessage(msg, VP.errText(slot.error), "error"); return; }
+            if (!(await VP.uploadToSlot(slot, file))) { VP.setMessage(msg, VP.errText("upload"), "error"); return; }
+            const res = await VP.api("vendor-api", "save_proposal", { project_id: id, path: slot.path, file_name: file.name });
+            if (!res.ok) { VP.setMessage(msg, VP.errText(res.error), "error"); return; }
+            await load();
+            flash = { text: t("proposal.done"), type: "success" };
+            renderAll();
+            VP.refreshInviteBadge();
+        } finally {
+            busy = false;
+            if (document.body.contains(btn)) { btn.disabled = false; btn.textContent = t("proposal.upload"); }
+        }
     }
 
     // The COI drop area: click to choose, or drag a PDF onto it.

@@ -12,113 +12,254 @@
 <link rel="stylesheet" href="css/portal.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="css/theme.css">
 <script src="js/config.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/i18n-po.js"></script>
 <script src="js/i18n-help.js"></script>
+<script src="js/i18n-apply.js"></script>
 <script src="js/portal.js"></script>
 <script defer src="js/vendor/supabase-js-2.45.4.js"></script>
 <script src="js/terms.js"></script>
 <script src="js/terms-dialog.js"></script>
 </head>
-<body>
-<div class="auth-page auth-page--login vp-auth-page vp-apply-bg">
+<!-- New Vendor Portal Access Request, two sections (2026-12-11): the vendor
+     application (company) and the account holder application (person).
+     Design canvas "Vendor Access Request — two sections". On phones the two
+     sections are two steps (Next / back). Styles: the vp-ap block in theme.css. -->
+<body class="vp-ap-page">
+<header class="vp-ap-top">
+  <div class="vp-ap-top__in">
+    <a class="vp-ap-brand" href="index.html">
+      <img src="assets/leeward-mark.png" alt="" width="34" height="30">
+      <span><strong>The Leeward Group</strong><small data-i18n="brand.sub">Vendor Portal</small></span>
+    </a>
+    <div class="vp-lang" role="group" aria-label="Language / Idioma">
+      <button type="button" data-set-lang="en" aria-pressed="true">English</button>
+      <button type="button" data-set-lang="es" aria-pressed="false">Español</button>
+    </div>
+  </div>
+</header>
 
-  <div class="auth-shell auth-shell--solo">
-    <div class="auth-card">
-      <div class="auth-card__brand">
-        <div class="brand-mark">
-          <img class="vp-auth-logo" src="assets/leeward-mark.png" alt="" width="40" height="35">
-          <div>
-            <div class="brand-title">The Leeward Group</div>
-            <div class="brand-subtitle" data-i18n="brand.sub">Vendor Portal</div>
+<main class="vp-ap" id="applyForm">
+  <div class="vp-ap-head">
+    <h1 data-i18n="apply.title"></h1>
+    <p class="vp-ap-intro" data-i18n-html="ap.intro"></p>
+    <p class="vp-ap-intro vp-ap-intro--short" data-i18n="ap.introShort"></p>
+  </div>
+
+  <div class="vp-ap-note vp-ap-note--warn" role="note">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3z"></path><path d="M12 10v5"></path><path d="M12 18h.01"></path></svg>
+    <p data-i18n-html="ap.faqHtml"></p>
+    <a class="vp-ap-note__btn" href="faq.html" data-i18n="ap.faqBtn"></a>
+  </div>
+
+  <div class="vp-ap-progress" aria-hidden="true">
+    <div class="is-on" id="prog1"><span></span><b>1 <span data-i18n="ap.s1"></span></b></div>
+    <div id="prog2"><span></span><b>2 <span data-i18n="ap.step2Short"></span></b></div>
+  </div>
+
+  <form class="vp-ap-card" id="form" novalidate>
+    <section class="vp-ap-sec" id="sec1" aria-labelledby="sec1Title">
+      <div class="vp-ap-sec__head">
+        <span class="vp-ap-num">1</span>
+        <div><span class="vp-ap-kicker" data-i18n="ap.part1"></span><h2 id="sec1Title" data-i18n="ap.s1"></h2></div>
+      </div>
+
+      <div class="vp-ap-group">
+        <h3 data-i18n="ap.company"></h3>
+        <div class="vp-ap-grid">
+          <label class="vp-ap-f"><span data-i18n="ap.legal"></span><small data-i18n="ap.legalHelp"></small><input type="text" name="legal_name" maxlength="200" data-i18n-ph="apply.legalPh" autocomplete="organization"></label>
+          <label class="vp-ap-f"><span data-i18n="ap.friendly"></span><small data-i18n="ap.friendlyHelp"></small><input type="text" name="friendly_name" maxlength="200" data-i18n-ph="apply.friendlyPh"></label>
+          <label class="vp-ap-f"><span data-i18n="ap.type"></span>
+            <select name="business_type">
+              <option value="" data-i18n="ap.typePick"></option>
+              <option value="llc" data-i18n="ap.type.llc"></option>
+              <option value="corporation" data-i18n="ap.type.corporation"></option>
+              <option value="s_corporation" data-i18n="ap.type.s_corporation"></option>
+              <option value="partnership" data-i18n="ap.type.partnership"></option>
+              <option value="sole_proprietor" data-i18n="ap.type.sole_proprietor"></option>
+            </select></label>
+          <label class="vp-ap-f"><span data-i18n="ap.companyPhone"></span><input type="tel" name="company_phone" maxlength="40" autocomplete="tel" placeholder="(910) 555-0100"></label>
+          <label class="vp-ap-f"><span data-i18n="ap.companyEmail"></span><small data-i18n="ap.companyEmailHelp"></small><input type="email" name="company_email" maxlength="200" inputmode="email" placeholder="office@yourcompany.com"></label>
+          <label class="vp-ap-f"><span><span data-i18n="ap.website"></span> <em data-i18n="ap.optional"></em></span><input type="text" name="website" maxlength="200" inputmode="url" placeholder="yourcompany.com"></label>
+        </div>
+      </div>
+
+      <div class="vp-ap-group">
+        <h3 data-i18n="ap.address"></h3>
+        <div class="vp-ap-grid">
+          <label class="vp-ap-f"><span data-i18n="apply.street"></span><input type="text" name="street" maxlength="200" autocomplete="address-line1"></label>
+          <label class="vp-ap-f"><span><span data-i18n="ap.suite"></span> <em data-i18n="ap.optional"></em></span><input type="text" name="suite" maxlength="60" autocomplete="address-line2"></label>
+        </div>
+        <div class="vp-ap-csz">
+          <label class="vp-ap-f"><span data-i18n="apply.city"></span><input type="text" name="city" maxlength="100" autocomplete="address-level2"></label>
+          <label class="vp-ap-f"><span data-i18n="apply.state"></span><input type="text" name="state" maxlength="2" placeholder="NC" autocomplete="address-level1"></label>
+          <label class="vp-ap-f"><span data-i18n="apply.zip"></span><input type="text" name="zip" maxlength="10" inputmode="numeric" autocomplete="postal-code"></label>
+        </div>
+        <label class="vp-ap-ck"><input type="checkbox" name="mail_to_business" checked><span data-i18n-html="ap.mailHereHtml"></span></label>
+        <div class="vp-ap-mail hidden" id="mailBox">
+          <h3 data-i18n="ap.mailTitle"></h3>
+          <label class="vp-ap-f"><span data-i18n="ap.mailStreet"></span><input type="text" name="mail_street" maxlength="200"></label>
+          <div class="vp-ap-csz">
+            <label class="vp-ap-f"><span data-i18n="apply.city"></span><input type="text" name="mail_city" maxlength="100"></label>
+            <label class="vp-ap-f"><span data-i18n="apply.state"></span><input type="text" name="mail_state" maxlength="2" placeholder="NC"></label>
+            <label class="vp-ap-f"><span data-i18n="apply.zip"></span><input type="text" name="mail_zip" maxlength="10" inputmode="numeric"></label>
           </div>
         </div>
       </div>
 
-      <div id="applyForm">
-        <h1 data-i18n="apply.title"></h1>
-        <p data-i18n="apply.intro"></p>
-
-        <form class="auth-form" id="form" novalidate>
-          <label class="auth-field"><span data-i18n="apply.legal"></span><span class="auth-inline-copy vp-field-help" data-i18n="apply.legalHelp"></span><input type="text" name="legal_name" maxlength="200" data-i18n-ph="apply.legalPh" required></label>
-          <label class="auth-field"><span data-i18n="apply.friendly"></span><span class="auth-inline-copy vp-field-help" data-i18n="apply.friendlyHelp"></span><input type="text" name="friendly_name" maxlength="200" data-i18n-ph="apply.friendlyPh" required></label>
-          <label class="auth-field"><span data-i18n="apply.street"></span><input type="text" name="street" maxlength="200" autocomplete="street-address" required></label>
-          <div class="company-form-row">
-            <label class="auth-field"><span data-i18n="apply.city"></span><input type="text" name="city" maxlength="100" autocomplete="address-level2" required></label>
-            <label class="auth-field"><span data-i18n="apply.state"></span><input type="text" name="state" maxlength="2" placeholder="NC" autocomplete="address-level1" required></label>
-            <label class="auth-field"><span data-i18n="apply.zip"></span><input type="text" name="zip" maxlength="10" inputmode="numeric" autocomplete="postal-code" required></label>
-          </div>
-
-          <div class="wizard-field-grid">
-            <label class="auth-field"><span data-i18n="apply.name"></span><input type="text" name="contact_name" maxlength="120" autocomplete="name" required></label>
-            <label class="auth-field"><span data-i18n="apply.jobTitle"></span><input type="text" name="contact_title" maxlength="120" data-i18n-ph="apply.jobTitlePh" autocomplete="organization-title"></label>
-          </div>
-          <div class="wizard-field-grid">
-            <label class="auth-field"><span data-i18n="apply.email"></span><input type="email" name="contact_email" maxlength="200" autocomplete="email" inputmode="email" required></label>
-            <label class="auth-field"><span data-i18n="apply.phone"></span><input type="tel" name="contact_phone" maxlength="40" autocomplete="tel" required></label>
-          </div>
-
-          <label class="auth-field"><span data-i18n="apply.w9"></span><input type="file" name="w9" accept="application/pdf,.pdf" required></label>
-          <label class="auth-field"><span data-i18n="apply.tax"></span><span class="auth-inline-copy vp-field-help" data-i18n="apply.taxHelp"></span><input type="text" name="ssn_fid" maxlength="20" inputmode="numeric" autocomplete="off" placeholder="XX-XXXXXXX" required></label>
-
-          <div class="auth-inline-copy vp-note-box" data-i18n-html="apply.coiNoteHtml"></div>
-          <label class="auth-field"><span data-i18n="apply.coiDate"></span><input type="date" name="coi_expires_on"></label>
-
-          <p class="auth-message hidden" id="applyMessage" role="alert"></p>
-          <button class="auth-button" type="submit" id="submitBtn" data-i18n="apply.submit"></button>
-        </form>
+      <div class="vp-ap-group">
+        <h3 data-i18n="ap.tax"></h3>
+        <div class="vp-ap-grid">
+          <label class="vp-ap-f"><span data-i18n="apply.w9"></span><input type="file" name="w9" accept="application/pdf,.pdf"></label>
+          <label class="vp-ap-f"><span data-i18n="ap.taxId"></span><small data-i18n="apply.taxHelp"></small><input type="text" name="ssn_fid" maxlength="20" inputmode="numeric" autocomplete="off" placeholder="XX-XXXXXXX"></label>
+        </div>
       </div>
 
-      <div id="applyDone" class="hidden">
-        <h1 data-i18n="apply.doneTitle"></h1>
-        <p id="doneText"></p>
-        <a href="index.html" class="auth-link" data-i18n="apply.back"></a>
+      <p class="vp-ap-info" data-i18n-html="ap.coiHtml"></p>
+      <p class="auth-message hidden vp-ap-step-msg" id="step1Message" role="alert"></p>
+      <button type="button" class="vp-ap-btn vp-ap-next" id="nextBtn" data-i18n="ap.next"></button>
+    </section>
+
+    <hr class="vp-ap-div">
+
+    <section class="vp-ap-sec" id="sec2" aria-labelledby="sec2Title">
+      <button type="button" class="vp-ap-back" id="backBtn" data-i18n="ap.backStep"></button>
+      <div class="vp-ap-sec__head">
+        <span class="vp-ap-num vp-ap-num--2">2</span>
+        <div><span class="vp-ap-kicker" data-i18n="ap.part2"></span><h2 id="sec2Title" data-i18n="ap.s2"></h2></div>
       </div>
 
-      <div class="auth-footer" id="applyFooter">
-        <p class="auth-inline-copy" data-i18n-html="apply.footerHtml"></p>
-        <p class="auth-inline-copy"><a href="terms.html" class="auth-link" data-i18n="terms.link"></a></p>
+      <div class="vp-ap-note vp-ap-note--bad" role="note">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3z"></path><path d="M12 10v5"></path><path d="M12 18h.01"></path></svg>
+        <p data-i18n-html="ap.holderWarnHtml"></p>
       </div>
+
+      <div class="vp-ap-group">
+        <h3 data-i18n="ap.you"></h3>
+        <div class="vp-ap-grid">
+          <label class="vp-ap-f"><span data-i18n="ap.first"></span><input type="text" name="contact_first_name" maxlength="60" autocomplete="given-name"></label>
+          <label class="vp-ap-f"><span data-i18n="ap.last"></span><input type="text" name="contact_last_name" maxlength="60" autocomplete="family-name"></label>
+          <label class="vp-ap-f"><span data-i18n="ap.title"></span><input type="text" name="contact_title" maxlength="120" data-i18n-ph="ap.titlePh" autocomplete="organization-title"></label>
+          <label class="vp-ap-f"><span data-i18n="ap.language"></span>
+            <select name="language"><option value="en">English</option><option value="es">Español</option></select></label>
+          <label class="vp-ap-f"><span data-i18n="ap.email"></span><small data-i18n="ap.emailHelp"></small><input type="email" name="contact_email" maxlength="200" autocomplete="email" inputmode="email" placeholder="you@yourcompany.com"></label>
+          <label class="vp-ap-f"><span data-i18n="ap.mobile"></span><small data-i18n="ap.mobileHelp"></small><input type="tel" name="contact_phone" maxlength="40" autocomplete="tel"></label>
+          <label class="vp-ap-f"><span><span data-i18n="ap.office"></span> <em data-i18n="ap.optional"></em></span><input type="tel" name="contact_office_phone" maxlength="40"></label>
+        </div>
+      </div>
+
+      <div class="vp-ap-checks">
+        <label class="vp-ap-ck"><input type="checkbox" name="attest_authorized"><span data-i18n="ap.attestAuth"></span></label>
+        <label class="vp-ap-ck"><input type="checkbox" name="attest_accurate"><span data-i18n="ap.attestTrue"></span></label>
+      </div>
+    </section>
+
+    <div class="vp-ap-foot">
+      <p data-i18n-html="ap.termsHtml"></p>
+      <p class="auth-message hidden" id="applyMessage" role="alert"></p>
+      <button type="submit" class="vp-ap-btn" id="submitBtn" data-i18n="apply.submit"></button>
     </div>
+  </form>
+
+  <p class="vp-ap-signin" data-i18n-html="ap.signInHtml"></p>
+</main>
+
+<main class="vp-ap hidden" id="applyDone">
+  <div class="vp-ap-card vp-ap-done">
+    <h1 data-i18n="apply.doneTitle"></h1>
+    <p id="doneText"></p>
+    <a href="index.html" class="auth-link" data-i18n="apply.back"></a>
   </div>
-</div>
+</main>
+
 <script>
 (function () {
     const $ = id => document.getElementById(id);
     const form = $("form");
-    const REQUIRED = ["legal_name", "friendly_name", "street", "city", "state", "zip", "contact_name", "contact_email", "contact_phone", "w9", "ssn_fid"];
-    let uploaded = null; // { file, path } so a retry doesn't upload the W-9 twice
-    let termsAccepted = false; // Terms of Use popup accepted (asked once per visit)
+    // Section 1 (vendor application) and section 2 (account holder application).
+    const SEC1 = ["legal_name", "friendly_name", "business_type", "company_phone", "company_email", "street", "city", "state", "zip", "w9", "ssn_fid"];
+    const MAIL = ["mail_street", "mail_city", "mail_state", "mail_zip"];
+    const SEC2 = ["contact_first_name", "contact_last_name", "contact_email", "contact_phone"];
+    const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    let uploaded = null;        // { file, path } so a retry doesn't upload the W-9 twice
+    let termsAccepted = false;  // Terms of Use popup accepted (asked once per visit)
     let doneEmail = "";
-
     const value = name => (form.elements[name].value || "").trim();
+    const mailHere = () => form.elements.mail_to_business.checked;
+    const phone = () => matchMedia("(max-width: 640px)").matches;
 
-    function fail(code, fields) {
+    // Header English / Español
+    document.querySelectorAll("[data-set-lang]").forEach(b => b.addEventListener("click", () => {
+        VP.setLang(b.dataset.setLang);
+        form.elements.language.value = VP.lang;
+    }));
+    document.querySelectorAll("[data-set-lang]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.setLang === VP.lang)));
+    form.elements.language.value = VP.lang;
+
+    // "Mail checks to this address" unchecked → ask where they go.
+    form.elements.mail_to_business.addEventListener("change", () => $("mailBox").classList.toggle("hidden", mailHere()));
+
+    function step(n) {
+        form.classList.toggle("is-step2", n === 2);
+        $("prog1").classList.toggle("is-done", n === 2);
+        $("prog2").classList.toggle("is-on", n === 2);
+        window.scrollTo(0, 0);
+    }
+
+    // Section 1 problems: [code, fields] or null.
+    function checkSection1() {
+        const need = [...SEC1, ...(mailHere() ? [] : MAIL)];
+        const missing = need.filter(n => (n === "w9" ? !form.elements.w9.files.length : !value(n)));
+        if (missing.length) return ["missing_fields", missing];
+        if (!EMAIL.test(value("company_email"))) return ["bad_email", ["company_email"]];
+        if (value("ssn_fid").replace(/[^0-9]/g, "").length !== 9) return ["bad_tax_id", ["ssn_fid"]];
+        if (!/\.pdf$/i.test(form.elements.w9.files[0].name)) return ["pdf_only", ["w9"]];
+        return null;
+    }
+
+    $("nextBtn").addEventListener("click", () => {
+        const bad = checkSection1();
+        if (bad) { VP.markFields(form, bad[1]); VP.setMessage($("step1Message"), VP.errText(bad[0]), "error"); return; }
+        VP.markFields(form, []);
+        VP.setMessage($("step1Message"), "");
+        step(2);
+    });
+    $("backBtn").addEventListener("click", () => step(1));
+
+    function fail(code, fields, text) {
+        const inSec1 = (fields || []).some(f => SEC1.includes(f) || MAIL.includes(f) || f === "w9");
+        if (inSec1 && phone()) {
+            step(1);
+            VP.markFields(form, fields);
+            VP.setMessage($("step1Message"), text || VP.errText(code), "error");
+            return;
+        }
         VP.markFields(form, fields);
-        VP.setMessage($("applyMessage"), VP.errText(code), "error");
+        VP.setMessage($("applyMessage"), text || VP.errText(code), "error");
     }
 
     form.addEventListener("submit", async e => {
         e.preventDefault();
         VP.setMessage($("applyMessage"), "");
-        const missing = REQUIRED.filter(n => (n === "w9" ? !form.elements.w9.files.length : !value(n)));
+        VP.setMessage($("step1Message"), "");
+        const bad1 = checkSection1();
+        if (bad1) return fail(bad1[0], bad1[1]);
+        const missing = SEC2.filter(n => !value(n));
         if (missing.length) return fail("missing_fields", missing);
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value("contact_email"))) return fail("bad_email", ["contact_email"]);
-        if (value("ssn_fid").replace(/[^0-9]/g, "").length !== 9) return fail("bad_tax_id", ["ssn_fid"]);
-        const file = form.elements.w9.files[0];
-        if (!/\.pdf$/i.test(file.name)) return fail("pdf_only", ["w9"]);
+        if (!EMAIL.test(value("contact_email"))) return fail("bad_email", ["contact_email"]);
+        if (!form.elements.attest_authorized.checked || !form.elements.attest_accurate.checked) {
+            return fail("missing_fields", ["attest_authorized", "attest_accurate"].filter(n => !form.elements[n].checked), VP.t("ap.attestMissing"));
+        }
         VP.markFields(form, []);
-
         // The Terms of Use popup: read to the end, tick "I Agree", Accept & Submit.
-        // Declining leaves the form as it is; nothing is sent.
         if (!termsAccepted) {
             termsAccepted = await VP.termsDialog();
             if (!termsAccepted) return VP.setMessage($("applyMessage"), VP.t("terms.declined"), "error");
         }
-
+        const file = form.elements.w9.files[0];
         const btn = $("submitBtn");
         btn.disabled = true;
         try {
@@ -130,13 +271,20 @@
                 uploaded = { file, path: slot.path };
             }
             btn.textContent = VP.t("apply.submitting");
+            const here = mailHere();
             const body = {
-                legal_name: value("legal_name"), friendly_name: value("friendly_name"),
-                street: value("street"), city: value("city"), state: value("state").toUpperCase(), zip: value("zip"),
-                contact_name: value("contact_name"), contact_title: value("contact_title"),
-                contact_email: value("contact_email"), contact_phone: value("contact_phone"),
-                ssn_fid: value("ssn_fid"), coi_expires_on: value("coi_expires_on") || null,
-                w9_path: uploaded.path, lang: VP.lang,
+                legal_name: value("legal_name"), friendly_name: value("friendly_name"), business_type: value("business_type"),
+                company_phone: value("company_phone"), company_email: value("company_email"), website: value("website"),
+                street: value("street"), suite: value("suite"), city: value("city"), state: value("state").toUpperCase(), zip: value("zip"),
+                mail_to_business: here,
+                mail_street: here ? null : value("mail_street"), mail_city: here ? null : value("mail_city"),
+                mail_state: here ? null : value("mail_state").toUpperCase(), mail_zip: here ? null : value("mail_zip"),
+                ssn_fid: value("ssn_fid"), w9_path: uploaded.path,
+                contact_first_name: value("contact_first_name"), contact_last_name: value("contact_last_name"),
+                contact_title: value("contact_title"), contact_email: value("contact_email"),
+                contact_phone: value("contact_phone"), contact_office_phone: value("contact_office_phone"),
+                attest_authorized: true, attest_accurate: true,
+                lang: form.elements.language.value,
                 terms_accepted: true, terms_version: window.VP_TERMS.VERSION,
             };
             const res = await VP.api("vendor-apply", "submit", body);
@@ -148,7 +296,6 @@
             doneEmail = body.contact_email;
             $("doneText").innerHTML = VP.tHtml("apply.doneHtml", { email: doneEmail });
             $("applyForm").classList.add("hidden");
-            $("applyFooter").classList.add("hidden");
             $("applyDone").classList.remove("hidden");
             window.scrollTo(0, 0);
         } finally {
@@ -156,9 +303,9 @@
             btn.textContent = VP.t("apply.submit");
         }
     });
-
     document.addEventListener("vp:lang", () => {
         if (doneEmail) $("doneText").innerHTML = VP.tHtml("apply.doneHtml", { email: doneEmail });
+        document.querySelectorAll("[data-set-lang]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.setLang === VP.lang)));
     });
 })();
 </script>
