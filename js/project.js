@@ -37,11 +37,6 @@
         return true;
     }
 
-    function renderHead() {
-        const p = state.project;
-        $("projName").textContent = p.name;
-        $("projSub").textContent = p.location || "";
-    }
 
     const check = ok => ok
         ? `<span class="chip chip--success">${esc(t("lock.done"))}</span>`
@@ -66,26 +61,6 @@
         if (k.status === "to_sign") return t("contract.toSign");
         if (k.status === "not_needed") return t("contract.notNeeded");
         return t("lock.contractWaiting");
-    }
-
-    function renderChecklist() {
-        const p = state.project;
-        const c = p.checklist;
-        $("checklistBody").innerHTML = `
-            <p class="auth-inline-copy" style="margin:0 0 12px">${esc(t("lock.body"))}</p>
-            <div class="vendor-profile-section vp-check-row">
-                <div class="vp-check-head"><span class="company-card-label">${esc(t("lock.contract"))}</span>${check(c.contract)}</div>
-                <p class="auth-inline-copy" style="margin:4px 0 8px">${esc(contractLine(p.contract))}</p>
-                <div class="bid-row-actions">${contractActions(p.contract)}</div>
-            </div>
-            <div class="vendor-profile-section vp-check-row">
-                <div class="vp-check-head"><span class="company-card-label">${esc(t("lock.w9"))}</span>${check(c.w9)}</div>
-                ${c.w9 ? "" : `<p class="auth-inline-copy" style="margin:4px 0 0"><a class="auth-link" href="profile.html">${esc(t("lock.w9Go"))}</a></p>`}
-            </div>
-            <div class="vendor-profile-section vp-check-row">
-                <div class="vp-check-head"><span class="company-card-label">${esc(t("lock.coi"))}</span>${check(c.coi)}</div>
-                ${c.coi ? "" : `<p class="auth-inline-copy" style="margin:4px 0 0">${esc(t("lock.coiGo"))}</p>`}
-            </div>`;
     }
 
     /* ---------- Locked view (2026-11-10 redesign) ----------
@@ -289,112 +264,270 @@
         });
     }
 
-    // Open project header: status badge, awarded date and contract value.
-    function renderHeadExtras() {
-        const p = state.project;
-        const badge = $("projBadge");
-        if (p.coi.needed) { badge.className = "vp-hero-badge vp-hero-badge--warn"; badge.textContent = t("status.coi_needed"); }
-        else { badge.className = "vp-hero-badge"; badge.textContent = t("project.approvedBadge"); }
-        const awarded = p.scopes.map(sc => sc.awarded_at).filter(Boolean).sort()[0];
-        const amounts = p.scopes.map(sc => sc.amount).filter(a => a != null && a !== "");
-        const total = amounts.reduce((sum, a) => sum + Number(a), 0);
-        $("projGlass").innerHTML = `
-            ${awarded ? `<div class="vp-glass"><p class="vp-glass__label">${esc(t("project.awarded"))}</p><p class="vp-glass__value">${esc(VP.fmtDay(awarded))}</p></div>` : ""}
-            ${amounts.length ? `<div class="vp-glass"><p class="vp-glass__label">${esc(t("project.contractValue"))}</p><p class="vp-glass__value">${esc(VP.fmtMoney(total))}</p></div>` : ""}`;
-        const c = p.checklist;
-        $("projStrip").innerHTML = `<h2>${esc(t("project.compliance"))}</h2><ul>
-            ${[["contract", "lock.contract"], ["w9", "lock.w9"], ["coi", "col.coi"]].map(([key, label]) => c[key] ? `<li>✓ ${esc(t(label))}</li>` : "").join("")}
-        </ul>`;
+    /* ---------- Open project: four tabs, no cards (2026-12-10) ----------
+       Overview · Billing · Files · Schedule. The tab is in the address
+       (?tab=schedule) so emails and links can open one directly. */
+    const TABS = ["overview", "billing", "files", "schedule"];
+    let tab = TABS.includes(new URLSearchParams(location.search).get("tab")) ? new URLSearchParams(location.search).get("tab") : "overview";
+    let billing = null;   // vendor-api "pos" for this project, loaded once
+
+    function showTab(next) {
+        tab = TABS.includes(next) ? next : "overview";
+        TABS.forEach(k => {
+            const on = k === tab;
+            const btn = $(`tab-${k}`);
+            btn.setAttribute("aria-selected", String(on));
+            btn.tabIndex = on ? 0 : -1;
+            btn.classList.toggle("is-on", on);
+            $(`panel-${k}`).classList.toggle("hidden", !on);
+        });
+        const url = new URL(location.href);
+        if (tab === "overview") url.searchParams.delete("tab"); else url.searchParams.set("tab", tab);
+        history.replaceState(null, "", url);
+        if (tab === "billing") loadBilling();
     }
 
-    function renderContract() {
-        const k = state.project.contract;
-        const chips = { signed: "chip--success", to_sign: "chip--warning", not_needed: "chip--muted", waiting: "chip--muted" };
-        $("contractChip").innerHTML = `<span class="chip ${chips[k.status] || "chip--muted"}">${esc(t(`contract.status.${k.status}`))}</span>`;
-        $("contractBody").innerHTML = `
-            <div class="vendor-profile-section">
-                <p class="auth-inline-copy" style="margin:0 0 8px">${esc(contractLine(k))}</p>
-                ${(k.countersigned_file || k.signed_file || k.file) ? `<div class="bid-file-row"><span class="bid-file-row-name">${esc((k.countersigned_file || k.signed_file || k.file).name)}</span>${contractActions(k)}</div>` : ""}
-            </div>`;
+    function badge(el, text) {
+        $(el).textContent = text || "";
+        $(el).classList.toggle("hidden", !text);
+    }
+
+    function renderHead() {
+        const p = state.project;
+        $("projName").textContent = p.name;
+        $("projSub").textContent = p.location || "";
+        const amounts = p.scopes.map(sc => sc.amount).filter(a => a != null && a !== "");
+        const total = amounts.reduce((sum, a) => sum + Number(a), 0);
+        $("projGlass").innerHTML = amounts.length
+            ? `<div class="vp-glass"><p class="vp-glass__label">${esc(t("project.contractValue"))}</p><p class="vp-glass__value">${esc(VP.fmtMoney(total))}</p></div>` : "";
+    }
+
+    // The newest certificate Leeward checked, for the "expires" lines.
+    function latestCert() {
+        const certs = (state.project.coi.certificates || []).filter(x => x.status === "verified" && x.gl_expires_on);
+        return certs.sort((a, b) => String(b.gl_expires_on).localeCompare(String(a.gl_expires_on)))[0] || null;
+    }
+    const daysUntil = day => Math.round((new Date(`${day}T12:00:00`) - new Date()) / 86400000);
+    const changes = () => (state.project.schedule && state.project.schedule.changes) || [];
+
+    function attentionItems() {
+        const p = state.project;
+        const items = [];
+        if (p.contract.status === "to_sign") items.push({ title: t("att.sign"), sub: t("att.signSub"), sign: true });
+        if (p.coi.needed && !state.company_coi.exempt) items.push({ title: t("att.coiNeeded"), sub: t("att.coiNeededSub"), go: "files" });
+        else {
+            const cert = latestCert();
+            if (cert && !state.company_coi.exempt && daysUntil(cert.gl_expires_on) <= 30) items.push({ title: t("att.coiExpiring", { date: VP.fmtDay(cert.gl_expires_on) }), sub: t("att.coiExpiringSub"), go: "files" });
+        }
+        if (changes().length) items.push({ title: t("att.dates"), sub: t("att.datesSub"), go: "schedule" });
+        if (billing && billing.some(po => po.needs_you)) items.push({ title: t("att.po"), sub: t("att.poSub"), go: "billing" });
+        return items;
+    }
+
+    function renderAttention() {
+        const items = attentionItems();
+        $("attnSec").classList.toggle("hidden", !items.length);
+        $("attnBody").innerHTML = items.map(a => `
+            <button type="button" class="vp-row vp-row--link" ${a.sign ? 'data-sign="1"' : `data-goto="${a.go}"`}>
+                <span class="vp-row__text"><strong>${esc(a.title)}</strong><small>${esc(a.sub)}</small></span>
+                <span class="vp-row__go">${esc(t("att.open"))}</span>
+            </button>`).join("");
     }
 
     function renderScopes() {
         const p = state.project;
-        $("scopesBody").innerHTML = `
-            <div class="table-wrap">
-              <table class="dash-queue-table bid-tracker-table vp-folder-table">
-                <thead><tr><th>${esc(t("col.package"))}</th><th>${esc(t("project.amount"))}</th><th>${esc(t("project.awarded"))}</th><th></th></tr></thead>
-                <tbody>${p.scopes.map(sc => `<tr>
-                    <td><strong>${esc(sc.name || t("project.addedScope"))}</strong>${sc.contact_name ? `<span class="bid-cell-sub">${esc(t("project.contact"))}: ${esc(sc.contact_name)}${sc.contact_email ? ` · <a class="auth-link" href="mailto:${esc(sc.contact_email)}">${esc(sc.contact_email)}</a>` : ""}</span>` : ""}</td>
-                    <td>${esc(VP.fmtMoney(sc.amount))}</td>
-                    <td>${esc(VP.fmtDay(sc.awarded_at))}</td>
-                    <td><div class="bid-row-actions">${sc.proposal ? `<button type="button" class="workbook-btn" data-file="${esc(sc.proposal.id)}">${esc(t("project.proposal"))}</button>` : ""}</div></td>
-                </tr>`).join("")}</tbody>
-              </table>
+        $("scopesBody").innerHTML = p.scopes.map(sc => `
+            <div class="vp-row">
+                <span class="vp-row__text"><strong>${esc(sc.name || t("project.addedScope"))}</strong><small>${esc(t("project.awarded"))} ${esc(VP.fmtDay(sc.awarded_at))}</small></span>
+                <span class="vp-row__end"><strong>${sc.amount != null && sc.amount !== "" ? esc(VP.fmtMoney(sc.amount)) : ""}</strong>
+                ${sc.proposal ? `<button type="button" class="vp-linkbtn" data-view="${esc(sc.proposal.id)}">${esc(t("ov.proposal"))}</button>` : ""}</span>
+            </div>`).join("");
+    }
+
+    const fmtRange = (a, b) => (a && b && a !== b) ? `${VP.fmtDay(a, false)} – ${VP.fmtDay(b, false)}` : VP.fmtDay(b || a, false);
+
+    function renderNext() {
+        const rows = ((state.project.schedule && state.project.schedule.rows) || []).filter(r => r.role === "mine" || r.role === "inspection");
+        const today = new Date().toISOString().slice(0, 10);
+        const upcoming = rows.filter(r => r.end >= today).sort((a, b) => String(a.start || a.end).localeCompare(String(b.start || b.end))).slice(0, 3);
+        $("nextBody").innerHTML = upcoming.length
+            ? upcoming.map(r => `<div class="vp-row"><span class="vp-row__text"><strong>${esc(r.name)}</strong>${r.role === "inspection" ? `<small>${esc(t("sch.insp"))}</small>` : ""}</span><span class="vp-row__end vp-muted">${esc(fmtRange(r.start, r.end))}</span></div>`).join("")
+            : `<p class="vp-empty">${esc(t("ov.noDates"))}</p>`;
+    }
+
+    function renderNotes() {
+        const n = state.project.notes || { items: [] };
+        $("notesBody").innerHTML = n.items.length
+            ? n.items.map(x => `<div class="vp-note"><span class="vp-tag">${esc(x.tag)}</span><span>${esc(x.text)}</span></div>`).join("") +
+              (n.updated_at ? `<p class="vp-small">${esc(t("ov.notesUpdated", { date: VP.fmtDay(n.updated_at) }))}</p>` : "")
+            : `<p class="vp-empty">${esc(t("ov.noNotes"))}</p>`;
+    }
+
+    function renderPaperwork() {
+        const p = state.project;
+        const k = p.contract;
+        const kFile = k.countersigned_file || k.signed_file || k.file;
+        const cert = latestCert();
+        const coiFile = cert ? { id: cert.file_id } : p.coi.file;
+        const coiLine = state.company_coi.exempt && !p.coi.needed ? t("pw.exempt")
+            : cert ? t(daysUntil(cert.gl_expires_on) <= 30 ? "pw.coiExpires" : "pw.coiTo", { date: VP.fmtDay(cert.gl_expires_on) })
+            : p.coi.file ? t("pw.coiPending") : t("pw.missing");
+        const warn = cert && daysUntil(cert.gl_expires_on) <= 30;
+        const line = (label, sub, fileId, isWarn) => `
+            <div class="vp-row">
+                <span class="vp-row__text"><strong>${esc(label)}</strong><small class="${isWarn ? "vp-warn" : ""}">${esc(sub)}</small></span>
+                ${fileId ? `<button type="button" class="vp-linkbtn" data-view="${esc(fileId)}">${esc(t("btn.view"))}</button>` : ""}
             </div>`;
+        $("pwBody").innerHTML =
+            (k.status === "waiting" ? "" : line(t("pw.contract"), contractLine(k), kFile && kFile.id)) +
+            line(t("pw.w9"), p.checklist.w9 ? t("pw.onFile") : t("pw.missing"), null) +
+            line(t("pw.coi"), coiLine, coiFile && coiFile.id, warn);
     }
 
-    // A project's COI is either on file or not.
-    function chip() {
-        const c = state.project.coi;
-        if (c.file) return `<span class="chip chip--success">${esc(t("coiStatus.onFile"))}</span>`;
-        if (state.company_coi.exempt) return `<span class="chip chip--muted">${esc(t("coiStatus.exempt"))}</span>`;
-        return `<span class="chip chip--warning">${esc(t("coiStatus.notOnFile"))}</span>`;
+    function renderContacts() {
+        const seen = new Set();
+        const people = state.project.scopes.filter(sc => sc.contact_name || sc.contact_email).filter(sc => {
+            const key = (sc.contact_email || sc.contact_name || "").toLowerCase();
+            if (seen.has(key)) return false;
+            seen.add(key); return true;
+        });
+        $("contactsBody").innerHTML = people.length ? people.map(sc => `
+            <div class="vp-row vp-row--stack">
+                <strong>${esc(sc.contact_name || sc.contact_email)}</strong>
+                <span class="vp-contact-links">${sc.contact_phone ? `<a href="tel:${esc(String(sc.contact_phone).replace(/[^\d+]/g, ""))}">${esc(sc.contact_phone)}</a>` : ""}${sc.contact_phone && sc.contact_email ? " · " : ""}${sc.contact_email ? `<a href="mailto:${esc(sc.contact_email)}">${esc(sc.contact_email)}</a>` : ""}</span>
+            </div>`).join("") : `<p class="vp-empty">${esc(t("ov.noContacts"))}</p>`;
     }
 
-    // Every certificate uploaded for this project, newest first, with its
-    // General Liability dates and where Leeward's check stands.
+    /* ---------- Billing tab: this project's purchase orders ---------- */
+    async function loadBilling() {
+        if (billing) return;
+        $("billingBody").innerHTML = `<p class="vp-empty">${esc(t("bill.loading"))}</p>`;
+        const res = await VP.api("vendor-api", "pos", {});
+        billing = res.ok ? (res.pos || []).filter(po => String(po.project_id) === String(id)) : [];
+        renderBilling();
+        renderAttention();
+        badge("badgeBilling", billing.filter(po => po.needs_you).length ? String(billing.filter(po => po.needs_you).length) : "");
+    }
+
+    function renderBilling() {
+        if (!billing) return;
+        if (!billing.length) { $("billingBody").innerHTML = `<section class="vp-sec"><h2>${esc(t("bill.pos"))}</h2><p class="vp-empty">${esc(t("bill.none"))}</p></section>`; return; }
+        const sum = key => billing.reduce((s, po) => s + Number(po[key] || 0), 0);
+        const stat = (label, value) => `<div class="vp-stat"><span>${esc(label)}</span><strong>${esc(VP.fmtMoney(value))}</strong></div>`;
+        $("billingBody").innerHTML = `
+            <div class="vp-stats">${stat(t("bill.value"), sum("current"))}${stat(t("bill.billed"), sum("billed"))}${stat(t("bill.paid"), sum("paid"))}${stat(t("bill.held"), sum("retainage_held"))}</div>
+            <section class="vp-sec"><h2>${esc(t("bill.pos"))}</h2>
+                ${billing.map(po => `
+                <a class="vp-row vp-row--link" href="po.html?id=${encodeURIComponent(po.id)}">
+                    <span class="vp-row__text"><strong>${esc(t("po.poLabel"))} ${esc(po.po_number || "")}${po.title ? ` · ${esc(po.title)}` : ""}</strong>
+                        <small>${esc(VP.fmtMoney(po.billed))} / ${esc(VP.fmtMoney(po.current))}${po.open_requests ? ` · ${esc(t("bill.withLeeward", { n: po.open_requests }))}` : ""}</small></span>
+                    <span class="vp-row__end">${po.needs_you ? `<span class="vp-tag vp-tag--warn">${esc(t("bill.needsYou"))}</span>` : ""}<span class="vp-row__go">${esc(t("bill.open"))} ›</span></span>
+                </a>`).join("")}
+            </section>`;
+    }
+
+    /* ---------- Files tab: your paperwork (shared files: project-files-shared.js) ---------- */
     function certRows(c) {
         const certs = (c.certificates || []).filter(x => x.file_id);
         if (!certs.length && c.file) certs.push({ file_id: c.file.id, name: c.file.name, uploaded_at: c.file.uploaded_at, status: "pending" });
-        if (!certs.length) return "";
-        const chipFor = x => x.status === "verified" ? `<span class="chip chip--success">${esc(t("cert.verified"))}</span>`
-            : x.status === "rejected" ? `<span class="chip chip--danger">${esc(t("cert.rejected"))}</span>`
-            : `<span class="chip chip--muted">${esc(t("cert.pending"))}</span>`;
-        const dates = x => x.gl_effective_on && x.gl_expires_on
-            ? t("cert.dates", { from: VP.fmtDay(x.gl_effective_on), to: VP.fmtDay(x.gl_expires_on) })
-            : t("cert.noDates");
-        return `
-            ${certs.length > 1 ? `<p class="auth-inline-copy" style="margin:4px 0">${esc(t("project.coiHistory"))}</p>` : ""}
-            ${certs.map(x => `
-            <div class="bid-file-row">
-                <span class="bid-file-row-name">${esc(x.name || t("project.coiTitle"))}
-                    <span class="bid-cell-sub">${esc(dates(x))} · ${esc(t("project.coiUploaded", { date: VP.fmtDay(x.uploaded_at) }))}</span>
-                    ${x.reject_reason ? `<span class="bid-cell-sub">${esc(x.reject_reason)}</span>` : ""}
-                </span>
-                ${chipFor(x)}
-                <button type="button" class="workbook-btn" style="flex:0 0 auto" data-view="${esc(x.file_id)}">${esc(t("btn.view"))}</button>
-                <button type="button" class="workbook-btn workbook-btn--download" style="flex:0 0 auto" data-file="${esc(x.file_id)}">${esc(t("btn.download"))}</button>
-            </div>`).join("")}`;
+        const tagFor = x => x.status === "verified" ? `<span class="vp-tag vp-tag--ok">${esc(t("cert.verified"))}</span>`
+            : x.status === "rejected" ? `<span class="vp-tag vp-tag--bad">${esc(t("cert.rejected"))}</span>`
+            : `<span class="vp-tag">${esc(t("cert.pending"))}</span>`;
+        const dates = x => x.gl_effective_on && x.gl_expires_on ? t("cert.dates", { from: VP.fmtDay(x.gl_effective_on), to: VP.fmtDay(x.gl_expires_on) }) : t("cert.noDates");
+        return certs.map(x => fileRow(x.name || t("project.coiTitle"), `${dates(x)}${x.reject_reason ? ` · ${x.reject_reason}` : ""}`, x.file_id, tagFor(x))).join("");
+    }
+
+    function fileRow(name, sub, fileId, tagHtml) {
+        return `<div class="vp-row vp-file">
+            <span class="vp-row__text"><strong>${esc(name)} ${tagHtml || ""}</strong>${sub ? `<small>${esc(sub)}</small>` : ""}</span>
+            <span class="vp-row__end"><button type="button" class="vp-linkbtn" data-view="${esc(fileId)}">${esc(t("btn.view"))}</button><button type="button" class="vp-linkbtn" data-file="${esc(fileId)}">${esc(t("btn.download"))}</button></span>
+        </div>`;
     }
 
     function renderDocs() {
-        const c = state.project.coi;
-        const tpl = state.project.coi_template;
+        const p = state.project;
+        const c = p.coi;
+        const k = p.contract;
+        const tpl = p.coi_template;
         const exempt = state.company_coi.exempt && !c.needed;
-        const company = state.company_coi.expires_on
-            ? t("project.companyDate", { date: VP.fmtDay(state.company_coi.expires_on) })
-            : t("project.companyNoDate");
-        $("coiChip").innerHTML = chip();
+        const kFile = k.countersigned_file || k.signed_file || k.file;
         $("docsBody").innerHTML = `
-            ${exempt ? "" : `<div class="vendor-profile-section">${templateBox(tpl)}</div>`}
-            <div class="vendor-profile-section">
-                <span class="company-card-label">${esc(t("project.coiTitle"))}</span>
-                <p class="auth-inline-copy" style="margin:4px 0 8px">${esc(exempt ? t("project.coiExempt") : c.file ? "" : t("project.coiNeeded"))}</p>
-                ${certRows(c)}
-                ${exempt || !tpl ? "" : `
-                <form class="auth-form vp-doc-form" id="coiForm" novalidate>
-                    <label class="auth-field">${esc(t("coi.file"))}<input type="file" name="file" accept="application/pdf,.pdf"></label>
-                    <p class="auth-message hidden" id="coiMessage" role="alert"></p>
-                    <button type="submit" class="auth-button" id="coiUploadBtn">${esc(t(c.file ? "project.coiReplace" : "project.coiUpload"))}</button>
-                </form>`}
-                ${flash ? `<p class="auth-message ${flash.type}" role="status">${esc(flash.text)}</p>` : ""}
-            </div>
-            <div class="vendor-profile-section">
-                <p class="auth-inline-copy" style="margin:0">${esc(company)}</p>
-            </div>`;
+            ${kFile ? fileRow(kFile.name || t("files.contract"), contractLine(k), kFile.id) : ""}
+            ${exempt ? `<div class="vp-row"><span class="vp-row__text"><strong>${esc(t("project.coiTitle"))}</strong><small>${esc(t("project.coiExempt"))}</small></span></div>` : certRows(c)}
+            ${tpl ? fileRow(tpl.name || t("files.template"), t("files.templateSub"), tpl.id) : ""}
+            ${exempt || !tpl ? "" : `
+            <form class="auth-form vp-doc-form vp-newcoi" id="coiForm" novalidate>
+                <label class="auth-field">${esc(t("files.newCoi"))}<input type="file" name="file" accept="application/pdf,.pdf"></label>
+                <p class="auth-message hidden" id="coiMessage" role="alert"></p>
+                <button type="submit" class="auth-button" id="coiUploadBtn">${esc(t(c.file ? "project.coiReplace" : "project.coiUpload"))}</button>
+            </form>`}
+            ${flash ? `<p class="auth-message ${flash.type}" role="status">${esc(flash.text)}</p>` : ""}`;
         flash = null;
         $("coiForm")?.addEventListener("submit", upload);
+    }
+
+    /* ---------- Schedule tab: read-only timeline ---------- */
+    const DAY = 86400000;
+    const toDate = s => new Date(`${s}T12:00:00`);
+    function renderSchedule() {
+        const sch = state.project.schedule || { rows: [], changes: [] };
+        const rows = sch.rows || [];
+        badge("badgeSchedule", changes().length ? String(changes().length) : "");
+        if (!rows.length) {
+            $("scheduleBody").innerHTML = `<section class="vp-sec"><h2>${esc(t("sch.title"))}</h2><p class="vp-empty">${esc(t("sch.empty"))}</p></section>`;
+            return;
+        }
+        // Range: whole weeks (Monday start) around every row, plus today if close.
+        const starts = rows.map(r => toDate(r.start || r.end));
+        const ends = rows.map(r => toDate(r.end));
+        let min = new Date(Math.min(...starts)), max = new Date(Math.max(...ends));
+        min = new Date(min.getTime() - ((min.getDay() + 6) % 7) * DAY);
+        max = new Date(max.getTime() + 7 * DAY);
+        const span = Math.max(7, Math.round((max - min) / DAY));
+        const pct = d => `${Math.max(0, Math.min(100, ((d - min) / DAY) / span * 100)).toFixed(2)}%`;
+        const weeks = [];
+        for (let d = new Date(min); d < max; d = new Date(d.getTime() + 7 * DAY)) weeks.push(d);
+        const grid = weeks.map(w => `<span class="vp-gantt__line" style="left:${pct(w)}"></span>`).join("");
+        const head = weeks.map(w => `<span class="vp-gantt__week" style="left:${pct(w)}">${esc(w.toLocaleDateString(VP.lang === "es" ? "es-US" : "en-US", { month: "short", day: "numeric" }))}</span>`).join("");
+        const roleLabel = { mine: t("sch.mine"), before: t("sch.before"), after: t("sch.after"), other: t("sch.other"), inspection: t("sch.insp") };
+        const changedIds = new Set(changes().map(c => String(c.task_id)));
+        const now = new Date();
+        const body = rows.map(r => {
+            const done = r.status === "complete";
+            const cls = r.role === "mine" ? "mine" : r.role === "other" ? "other" : done ? "done" : "ctx";
+            const label = `<div class="vp-gantt__label"><strong>${esc(r.name)}</strong><small>${esc(roleLabel[r.role] || "")}${r.role === "mine" ? ` · ${esc(t(`sch.status.${r.status}`))}${r.progress ? ` · ${r.progress}%` : ""}` : ""}</small></div>`;
+            const bar = r.milestone || !r.start
+                ? `<span class="vp-gantt__diamond" style="left:${pct(toDate(r.end))}" aria-hidden="true"></span><span class="vp-gantt__mtext" style="left:${pct(toDate(r.end))}">${esc(VP.fmtDay(r.end, false))}</span>`
+                : `<span class="vp-gantt__bar vp-gantt__bar--${cls}${changedIds.has(String(r.id)) ? " is-changed" : ""}" style="left:${pct(toDate(r.start))};width:calc(${pct(new Date(toDate(r.end).getTime() + DAY))} - ${pct(toDate(r.start))})" title="${esc(fmtRange(r.start, r.end))}">${esc(fmtRange(r.start, r.end))}</span>`;
+            return `<div class="vp-gantt__row${r.role === "mine" ? " is-mine" : ""}">${label}<div class="vp-gantt__track">${grid}${bar}</div></div>`;
+        }).join("");
+        const todayLine = now >= min && now <= max ? `<span class="vp-gantt__today" style="left:calc(var(--gl) + (100% - var(--gl)) * ${(((now - min) / DAY) / span).toFixed(4)})" title="${esc(t("sch.today"))}"></span>` : "";
+        const ch = changes();
+        const legend = (cls, text) => `<span class="vp-gantt__key"><span class="vp-gantt__swatch vp-gantt__bar--${cls}"></span>${esc(text)}</span>`;
+        $("scheduleBody").innerHTML = `
+            <section class="vp-sec">
+                <div class="vp-sec__head"><h2>${esc(t("sch.title"))}</h2><span class="vp-muted vp-small">${esc(t("sch.viewOnly"))}</span></div>
+                ${ch.length ? `<div class="vp-changed" role="status"><div>${ch.map(c => `<p>${esc(t("sch.changed", { task: c.task_name || "", date: VP.fmtDay(c.changed_at), now: fmtRange(c.new_start, c.new_end), was: fmtRange(c.old_start, c.old_end) }))}</p>`).join("")}</div><button type="button" class="auth-button" id="schGotIt">${esc(t("sch.gotIt"))}</button></div>` : ""}
+                <div class="vp-gantt__legend">${legend("mine", t("sch.mine"))}${legend("ctx", t("sch.legendCtx"))}${legend("done", t("sch.status.complete"))}${legend("other", t("sch.other"))}<span class="vp-gantt__key"><span class="vp-gantt__swatch vp-gantt__swatch--diamond"></span>${esc(t("sch.insp"))}</span></div>
+                <div class="vp-gantt__scroll"><div class="vp-gantt">
+                    <div class="vp-gantt__row vp-gantt__row--head"><div class="vp-gantt__label"></div><div class="vp-gantt__track">${head}</div></div>
+                    <div class="vp-gantt__rows">${body}${todayLine}</div>
+                </div></div>
+                <p class="vp-small vp-muted">${esc(t("sch.foot"))}</p>
+            </section>`;
+        $("schGotIt")?.addEventListener("click", gotIt);
+    }
+
+    async function gotIt(e) {
+        const btn = e.currentTarget;
+        if (busy) return;
+        busy = true; btn.disabled = true;
+        try {
+            const res = await VP.api("vendor-api", "schedule_seen", { project_id: id });
+            if (!res.ok) { btn.disabled = false; pageError(res.error); return; }
+            state.project.schedule.changes = [];
+            renderSchedule(); renderAttention();
+        } finally { busy = false; }
     }
 
     async function upload(e) {
@@ -653,7 +786,8 @@
     // View opens in the portal's preview; Download saves it. Never a new tab.
     function openFile(fileId, download) {
         const p = state.project;
-        const files = [p.coi.file, p.coi_template, p.contract?.file, p.contract?.signed_file, p.contract?.countersigned_file, ...p.scopes.map(sc => sc.proposal)].filter(Boolean);
+        const certs = (p.coi.certificates || []).filter(x => x.file_id).map(x => ({ id: x.file_id, name: x.name }));
+        const files = [p.coi.file, p.coi_template, p.contract?.file, p.contract?.signed_file, p.contract?.countersigned_file, ...certs, ...p.scopes.map(sc => sc.proposal)].filter(Boolean);
         const f = files.find(x => String(x.id) === String(fileId));
         const name = f ? f.name : "";
         const sign = async dl => {
@@ -665,6 +799,10 @@
         sign(true).then(url => VP.downloadUrl(url, name)).catch(err => pageError(err.message));
     }
     document.addEventListener("click", e => {
+        const tb = e.target.closest("[data-tab]");
+        if (tb) { showTab(tb.dataset.tab); return; }
+        const go = e.target.closest("[data-goto]");
+        if (go) { showTab(go.dataset.goto); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
         if (e.target.closest("[data-sign]")) { openSign(); return; }
         const dl = e.target.closest("[data-file]");
         if (dl) { openFile(dl.dataset.file, true); return; }
@@ -678,33 +816,31 @@
 
     function renderAll() {
         const p = state.project;
-        const f = flash; flash = null;   // shown once, in the card that changed
+        const f = flash; flash = null;   // shown once, where the change happened
         $("lockView").classList.toggle("hidden", !p.locked);
         $("projHero").classList.toggle("hidden", Boolean(p.locked));
-        $("projStrip").classList.toggle("hidden", Boolean(p.locked));
         if (p.locked) {
             $("projectGrid").classList.add("hidden");
             renderLock(f);
             return;
         }
         renderHead();
-        renderHeadExtras();
-        $("checklistCard").classList.toggle("hidden", !p.locked);
-        $("scopesCard").classList.toggle("hidden", p.locked);
-        $("contractCard").classList.toggle("hidden", p.locked || p.contract.status === "waiting" || p.contract.status === "not_needed");
-        if (p.locked) {
-            renderChecklist();
-            if (f) $("checklistBody").insertAdjacentHTML("afterbegin", `<p class="auth-message ${f.type}" role="status">${esc(f.text)}</p>`);
-        } else {
-            renderScopes();
-            renderContract();
-            if (f) $("contractBody").insertAdjacentHTML("afterbegin", `<p class="auth-message ${f.type}" role="status">${esc(f.text)}</p>`);
-        }
+        renderAttention();
+        renderScopes();
+        renderNext();
+        renderNotes();
+        renderPaperwork();
+        renderContacts();
+        flash = f;
         renderDocs();
+        renderBilling();
+        renderSchedule();
         $("projectGrid").classList.remove("hidden");
+        showTab(tab);
     }
     renderAll();
-    document.addEventListener("vp:lang", renderAll);
+    if (!state.project.locked) loadBilling();   // for "Needs your attention" + the Billing badge
+    document.addEventListener("vp:lang", () => { renderAll(); if (billing) renderBilling(); });
 
     // Showed the remembered copy: swap in the fresh one if anything changed.
     if (first.cached) first.fresh.then(res => {

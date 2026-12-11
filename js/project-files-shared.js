@@ -19,10 +19,13 @@
     function render() {
         const card = $("sharedFilesCard");
         if (!data || !data.ok || data.locked) { card.classList.add("hidden"); return; }
+        // Project tabs (2026-12-10): the section stays, with "nothing shared yet" when empty.
         card.classList.remove("hidden");
         const isNew = f => (seenNew ? seenNew.has(f.id) : f.is_new);
         const total = data.folders.reduce((n, g) => n + g.files.length, 0);
         const fresh = data.folders.reduce((n, g) => n + g.files.filter(isNew).length, 0);
+        const tabBadge = document.getElementById("badgeFiles");   // project tabs (2026-12-10)
+        if (tabBadge) { tabBadge.textContent = fresh ? String(fresh) : ""; tabBadge.classList.toggle("hidden", !fresh); }
         $("sharedFilesNew").innerHTML = fresh ? `<span class="chip chip--info">${esc(t(fresh === 1 ? "sf.newOne" : "sf.new", { n: fresh }))}</span>` : "";
         $("sharedFilesBody").innerHTML = total ? `<p class="auth-inline-copy" style="margin:0 0 6px">${esc(t("sf.intro"))}</p>` + data.folders.map(g => `
             <div class="vp-sf-group">

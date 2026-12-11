@@ -18,6 +18,7 @@
 <script src="js/i18n.js"></script>
 <script src="js/i18n-po.js"></script>
 <script src="js/i18n-help.js"></script>
+<script src="js/i18n-project.js"></script>
 <script src="js/portal.js"></script>
 <script defer src="js/vendor/supabase-js-2.45.4.js"></script>
 </head>
@@ -27,49 +28,55 @@
        requirement, inside the normal portal (top bar + tabs). -->
   <section class="vp-lock hidden" id="lockView"></section>
 
-  <section class="hero-section" id="projHero">
+  <section class="hero-section vp-proj-hero" id="projHero">
     <div>
       <p class="eyebrow"><a href="projects.html" style="color: inherit" data-i18n="project.back"></a></p>
-      <p class="vp-hero-badge" id="projBadge">&nbsp;</p>
       <h1 id="projName">&nbsp;</h1>
       <p id="projSub">&nbsp;</p>
     </div>
     <div class="vp-glass-row" id="projGlass"></div>
   </section>
 
-  <section class="vp-strip hidden" id="projStrip" aria-label="Compliance"></section>
-
   <p class="auth-message error hidden" id="pageError" role="alert"></p>
 
-  <div class="bid-review-grid hidden" id="projectGrid">
-    <div class="vp-col">
-      <!-- Locked project (Coleby, 2026-10-31): until the contract is signed,
-           a W-9 is on file and this project's COI is uploaded, only this
-           checklist shows — no scopes, amounts or proposals. -->
-      <div class="card hidden" id="checklistCard">
-        <div class="card-header"><h2 class="card-title" data-i18n="lock.title"></h2></div>
-        <div class="vendor-profile-body" id="checklistBody"></div>
-      </div>
-      <div class="card hidden" id="contractCard">
-        <div class="card-header"><h2 class="card-title" data-i18n="contract.title"></h2><span id="contractChip"></span></div>
-        <div class="vendor-profile-body" id="contractBody"></div>
-      </div>
-      <div class="card" id="scopesCard">
-        <div class="card-header"><h2 class="card-title" data-i18n="project.scopes"></h2></div>
-        <div id="scopesBody"></div>
-      </div>
-      <!-- Files The Leeward Group shared with this vendor (2026-12-08).
-           View and download only. js/project-files-shared.js -->
-      <div class="card hidden" id="sharedFilesCard">
-        <div class="card-header"><h2 class="card-title" data-i18n="sf.title"></h2><span id="sharedFilesNew"></span></div>
-        <div class="vendor-profile-body" id="sharedFilesBody"></div>
-      </div>
-    </div>
+  <!-- Open project (2026-12-10): four tabs, no cards. Sections are split by a
+       navy rule and white space. js/project.js -->
+  <div class="vp-proj hidden" id="projectGrid">
+    <nav class="vp-ptabs" id="projTabs" role="tablist" aria-label="Project">
+      <button type="button" role="tab" id="tab-overview" data-tab="overview" aria-controls="panel-overview"><span data-i18n="tab.overview"></span></button>
+      <button type="button" role="tab" id="tab-billing" data-tab="billing" aria-controls="panel-billing"><span data-i18n="tab.billing"></span><span class="vp-ptabs__badge vp-ptabs__badge--warn hidden" id="badgeBilling"></span></button>
+      <button type="button" role="tab" id="tab-files" data-tab="files" aria-controls="panel-files"><span data-i18n="tab.files"></span><span class="vp-ptabs__badge hidden" id="badgeFiles"></span></button>
+      <button type="button" role="tab" id="tab-schedule" data-tab="schedule" aria-controls="panel-schedule"><span data-i18n="tab.schedule"></span><span class="vp-ptabs__badge vp-ptabs__badge--warn hidden" id="badgeSchedule"></span></button>
+    </nav>
 
-    <div class="card" style="align-self: start">
-      <div class="card-header"><h2 class="card-title" data-i18n="project.docs"></h2><span id="coiChip"></span></div>
-      <div class="vendor-profile-body" id="docsBody"></div>
-    </div>
+    <section class="vp-tabpanel" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
+      <div class="vp-cols">
+        <div class="vp-cols__main">
+          <section class="vp-sec hidden" id="attnSec" aria-labelledby="attnH"><h2 id="attnH" data-i18n="ov.attention"></h2><div id="attnBody"></div></section>
+          <section class="vp-sec" aria-labelledby="scopeH"><h2 id="scopeH" data-i18n="ov.scope"></h2><div id="scopesBody"></div></section>
+          <section class="vp-sec" aria-labelledby="nextH"><div class="vp-sec__head"><h2 id="nextH" data-i18n="ov.next"></h2><button type="button" class="vp-linkbtn" data-goto="schedule" data-i18n="ov.fullSchedule"></button></div><div id="nextBody"></div></section>
+        </div>
+        <div class="vp-cols__side">
+          <section class="vp-sec" aria-labelledby="notesH"><h2 id="notesH" data-i18n="ov.notes"></h2><div id="notesBody"></div></section>
+          <section class="vp-sec" aria-labelledby="pwH"><h2 id="pwH" data-i18n="ov.paperwork"></h2><div id="pwBody"></div></section>
+          <section class="vp-sec" aria-labelledby="ctH"><h2 id="ctH" data-i18n="ov.contacts"></h2><div id="contactsBody"></div></section>
+        </div>
+      </div>
+    </section>
+
+    <section class="vp-tabpanel hidden" id="panel-billing" role="tabpanel" aria-labelledby="tab-billing">
+      <div id="billingBody"></div>
+    </section>
+
+    <section class="vp-tabpanel hidden" id="panel-files" role="tabpanel" aria-labelledby="tab-files">
+      <!-- Files The Leeward Group shared with this vendor (2026-12-08). js/project-files-shared.js -->
+      <section class="vp-sec" id="sharedFilesCard" aria-labelledby="sfH"><div class="vp-sec__head"><h2 id="sfH" data-i18n="files.shared"></h2><span id="sharedFilesNew"></span></div><div id="sharedFilesBody"></div></section>
+      <section class="vp-sec" aria-labelledby="docsH"><h2 id="docsH" data-i18n="files.paperwork"></h2><div id="docsBody"></div></section>
+    </section>
+
+    <section class="vp-tabpanel hidden" id="panel-schedule" role="tabpanel" aria-labelledby="tab-schedule">
+      <div id="scheduleBody"></div>
+    </section>
   </div>
 </main>
 <script src="js/project.js"></script>
