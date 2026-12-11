@@ -895,9 +895,11 @@ body.vp-shell--public .vp-top__right { margin-left: auto; }
 .vp-update__btn { min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .6); background: transparent; color: #FFFFFF; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
 .vp-update__btn:hover { background: rgba(255, 255, 255, .12); }
 .vp-update__btn:disabled { opacity: .7; cursor: default; }
-.vp-update__help { position: relative; width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .6); color: #FFFFFF; font-size: 14px; font-weight: 700; display: inline-grid; place-items: center; cursor: help; }
-.vp-update__help:focus-visible { outline: 2px solid #A9D8F2; outline-offset: 2px; }
-.vp-update__tip { position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); width: 280px; max-width: 70vw; padding: 10px 12px; border-radius: 10px; background: #FFFFFF; color: #14263A; font-size: 13px; font-weight: 500; line-height: 1.45; text-align: left; box-shadow: 0 10px 30px rgba(10, 24, 36, .25); opacity: 0; visibility: hidden; transition: opacity .15s; z-index: 5; pointer-events: none; }
-.vp-update__help:hover .vp-update__tip, .vp-update__help:focus .vp-update__tip { opacity: 1; visibility: visible; }
+.vp-update__wrap { position: relative; display: inline-flex; }
+/* The help text shows only on phones, as a line under the button. */
+.vp-update__tip { display: none; }
 .vp-update__done { font-size: 14px; font-weight: 600; color: #A9D8F2; }
-@media (max-width: 640px) { .vp-update__tip { left: auto; right: -8px; transform: none; } }
+@media (max-width: 640px) {
+  .vp-update__wrap { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .vp-update__tip { display: block; font-size: 13px; line-height: 1.45; color: #D5E3EE; }
+}
