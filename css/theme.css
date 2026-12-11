@@ -889,3 +889,12 @@ body.vp-shell--public .vp-top__right { margin-left: auto; }
 .vp-sf-group + .vp-sf-group { margin-top: 14px; }
 .vp-sf-group .company-card-label { display: block; margin-bottom: 4px; }
 .vp-sf-icon { color: var(--accent); display: inline-flex; flex: 0 0 auto; }
+
+/* Locked project — "Request an update" (2026-12-10) */
+.vp-update { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 6px; }
+.vp-update__btn { min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .6); background: transparent; color: #FFFFFF; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.vp-update__btn:hover { background: rgba(255, 255, 255, .12); }
+.vp-update__btn:disabled { opacity: .7; cursor: default; }
+.vp-update__hint { font-size: 14px; color: #D5E3EE; }
+.vp-update__done { font-size: 14px; font-weight: 600; color: #A9D8F2; }
+@media (max-width: 640px) { .vp-update__hint { display: none; } }

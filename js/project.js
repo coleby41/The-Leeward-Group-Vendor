@@ -219,6 +219,7 @@
                         <p class="vp-lockhead__eyebrow">${esc(p.name || "")}</p>
                         <h1>${esc(inReview ? t("lock.headReview") : waiting ? t("lock.headWaiting") : t(left === 1 ? "lock.headOne" : "lock.headMany", { n: left }))}</h1>
                         <p>${esc(t(inReview ? "lock.bodyReview" : waiting ? "lock.bodyWaiting" : "lock.body"))}</p>
+                        ${inReview || waiting ? updateBox(review) : ""}
                     </div>
                 </section>
                 ${f ? `<p class="auth-message ${f.type}" role="status">${esc(f.text)}</p>` : ""}
@@ -230,6 +231,40 @@
                 </section>
             </div>`;
         wireDrop();
+        $("reqUpdateBtn")?.addEventListener("click", requestUpdate);
+    }
+
+    // "Request an update" (2026-12-10): when the vendor has nothing left to do
+    // and is waiting on Leeward. Rings the bell for their Leeward contacts;
+    // once a day per project (vendor-api "request_update").
+    const UPDATE_REQUEST_MS = 24 * 3600 * 1000;
+    function updateBox(review) {
+        const asked = review.update_requested_at;
+        if (asked && Date.now() - new Date(asked).getTime() < UPDATE_REQUEST_MS) {
+            return `<div class="vp-update"><span class="vp-update__done" role="status">${esc(t("lock.updateSent", { date: VP.fmtDay(asked) }))}</span></div>`;
+        }
+        return `<div class="vp-update">
+            <button type="button" class="vp-update__btn" id="reqUpdateBtn">${esc(t("lock.updateBtn"))}</button>
+            <span class="vp-update__hint">${esc(t("lock.updateHint"))}</span>
+        </div>`;
+    }
+
+    async function requestUpdate() {
+        if (busy) return;
+        const btn = $("reqUpdateBtn");
+        busy = true;
+        btn.disabled = true; btn.textContent = t("lock.updateSending");
+        try {
+            const res = await VP.api("vendor-api", "request_update", { project_id: id });
+            if (!res.ok) {
+                if (res.error === "already_open") { await load(); renderAll(); return; }
+                flash = { text: VP.errText(res.error), type: "error" };
+            } else {
+                state.project.review = { ...(state.project.review || {}), update_requested_at: res.update_requested_at };
+                flash = { text: t(res.already ? "lock.updateAlready" : "lock.updateDone"), type: "success" };
+            }
+            renderAll();
+        } finally { busy = false; }
     }
 
     // The COI drop area: click to choose, or drag a PDF onto it.
