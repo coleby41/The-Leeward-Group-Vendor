@@ -507,6 +507,7 @@
         document.addEventListener("keydown", e => { if (e.key === "Escape" && !sheet.hidden) closeSheet(); });
 
         document.body.prepend(header);
+        placeBanner();   // under this header (2026-12-11)
         document.body.appendChild(footer);
         document.body.appendChild(tabbar);
         document.body.appendChild(sheet);
@@ -547,6 +548,7 @@
             store.set("vp-lang-picked", "1");
         });
         document.body.prepend(header);
+        placeBanner();   // under this header (2026-12-11)
         document.body.appendChild(makeFooter(false));
         applyI18n(header);
         applyI18n(document.querySelector(".vp-footer"));
@@ -641,6 +643,57 @@
         return footer;
     }
 
+    /* ---------- banner message (staff portal › IT Tools › Vendor settings, 2026-12-11) ----------
+       Staff set the text, colour and pages; it always sits right under the
+       page's header (or at the very top of the sign-in pages, which have
+       none). vendor-auth { action: "banner" } is public, so it shows signed
+       out too. Remembered for 5 minutes per tab. */
+    const BANNER_PAGES = {   // page file -> the page name staff pick in Vendor settings
+        index: "signin", auth: "signin", apply: "apply", pending: "pending", home: "home",
+        invites: "invites", invite: "invites", i: "invites", projects: "projects", project: "projects",
+        po: "billing", invoices: "billing", profile: "profile", help: "help", faq: "help", terms: "terms",
+    };
+    let bannerData;   // undefined = not asked yet; null = none
+    let bannerAsk = null;
+    function loadBanner() {
+        if (bannerAsk) return bannerAsk;
+        try {
+            const hit = JSON.parse(sessionStorage.getItem("vp-banner") || "null");
+            if (hit && Date.now() - hit.at < 5 * 60 * 1000) { bannerData = hit.banner; return (bannerAsk = Promise.resolve()); }
+        } catch (e) { /* no storage */ }
+        bannerAsk = api("vendor-auth", "banner").then(res => {
+            bannerData = res && res.ok ? res.banner : null;
+            try { sessionStorage.setItem("vp-banner", JSON.stringify({ at: Date.now(), banner: bannerData })); } catch (e) { /* ignore */ }
+        });
+        return bannerAsk;
+    }
+    function placeBanner() {
+        loadBanner().then(() => {
+            const b = bannerData;
+            const page = BANNER_PAGES[(location.pathname.split("/").pop() || "index").replace(/\.html$/i, "") || "index"];
+            let bar = document.querySelector(".vp-banner");
+            if (!b || !page || (b.pages !== "all" && !(b.pages || []).includes(page))) { if (bar) bar.remove(); return; }
+            if (!bar) {
+                bar = document.createElement("div");
+                bar.className = "vp-banner";
+                bar.setAttribute("role", "status");
+            }
+            const hex = b.color.replace("#", "");
+            const [r, g, bl] = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+            const light = 0.2126 * r + 0.7152 * g + 0.0722 * bl > 0.4;
+            bar.style.background = b.color;
+            bar.style.color = light ? "#0B2545" : "#FFFFFF";
+            bar.innerHTML = `<div class="vp-banner__in"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 11v5"></path><path d="M12 7.5h.01"></path></svg><p>${esc(b.text)}</p></div>`;
+            const header = document.querySelector(".vp-top, .vp-ap-top, .vp-terms-top");
+            if (header) { if (header.nextElementSibling !== bar) header.after(bar); }
+            else if (document.body.firstElementChild !== bar) {
+                // No header (sign-in pages): very top, under the staff preview bar if there is one.
+                const preview = document.querySelector(".vp-preview-bar");
+                if (preview) preview.after(bar); else document.body.prepend(bar);
+            }
+        });
+    }
+
     /* ---------- boot ---------- */
     function boot() {
         // Pages with the Seahawk Cove photo background get its caption, top right (2026-11-11).
@@ -660,6 +713,7 @@
         }
         applyI18n(document);
         mountLangFab();
+        placeBanner();
         document.querySelectorAll(".lang-fab input").forEach(i => { i.checked = i.value === lang; });
     }
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

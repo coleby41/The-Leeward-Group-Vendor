@@ -1114,3 +1114,11 @@ body.vp-ap-page > .lang-fab { display: none; }   /* the top bar has English / Es
   .vp-ap-foot .vp-ap-btn { width: 100%; }
   .vp-ap-foot p { text-align: center; max-width: none; }
 }
+
+/* Banner message under the header (staff portal › IT Tools › Vendor settings,
+   2026-12-11). Colour comes from the setting; text is white or navy to match. */
+.vp-banner { position: relative; z-index: 40; width: 100%; }
+.vp-banner__in { max-width: var(--vp-max); margin: 0 auto; padding: 12px 32px; display: flex; align-items: flex-start; gap: 10px; box-sizing: border-box; }
+.vp-banner__in svg { flex: 0 0 auto; margin-top: 2px; }
+.vp-banner__in p { margin: 0; font-size: 14.5px; font-weight: 600; line-height: 1.5; white-space: pre-line; color: inherit; }
+@media (max-width: 640px) { .vp-banner__in { padding: 10px 16px; } .vp-banner__in p { font-size: 14px; } }
