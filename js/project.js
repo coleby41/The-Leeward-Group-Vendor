@@ -244,8 +244,8 @@
             return `<div class="vp-update"><span class="vp-update__done" role="status">${esc(t("lock.updateSent", { date: VP.fmtDay(asked) }))}</span></div>`;
         }
         return `<div class="vp-update">
-            <button type="button" class="vp-update__btn" id="reqUpdateBtn">${esc(t("lock.updateBtn"))}</button>
-            <span class="vp-update__hint">${esc(t("lock.updateHint"))}</span>
+            <button type="button" class="vp-update__btn" id="reqUpdateBtn" aria-describedby="reqUpdateTip">${esc(t("lock.updateBtn"))}</button>
+            <span class="vp-update__help" tabindex="0" aria-label="${esc(t("lock.updateHelpLabel"))}">?<span class="vp-update__tip" role="tooltip" id="reqUpdateTip">${esc(t("lock.updateHelp"))}</span></span>
         </div>`;
     }
 
