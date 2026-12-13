@@ -422,23 +422,11 @@
             : `<p class="vp-empty">${esc(t("ov.noDates"))}</p>`;
     }
 
-    // 2026-12-13 mockup: each note is a small label over its value; a short
-    // value (a door code, hours) shows big, a longer one at reading size.
-    function updatedLine(n) {
-        if (!n.updated_at) return "";
-        return `<p class="vp-infocard__updated">${esc(n.updated_by_name
-            ? t("ov.updatedBy", { date: VP.fmtDay(n.updated_at), name: n.updated_by_name })
-            : t("ov.updatedOn", { date: VP.fmtDay(n.updated_at) }))}</p>`;
-    }
-
     function renderNotes() {
         const n = state.project.notes || { items: [] };
         $("notesBody").innerHTML = n.items.length
-            ? `<div class="vp-notes">${n.items.map(x => `
-                <div class="vp-notes__item">
-                    <span class="vp-notes__label">${esc(x.tag)}</span>
-                    <span class="vp-notes__value${String(x.text).length > 24 ? " vp-notes__value--long" : ""}">${esc(x.text)}</span>
-                </div>`).join("")}</div>` + updatedLine(n)
+            ? n.items.map(x => `<div class="vp-note"><span class="vp-tag">${esc(x.tag)}</span><span>${esc(x.text)}</span></div>`).join("") +
+              (n.updated_at ? `<p class="vp-small">${esc(t("ov.notesUpdated", { date: VP.fmtDay(n.updated_at) }))}</p>` : "")
             : `<p class="vp-empty">${esc(t("ov.noNotes"))}</p>`;
     }
 
@@ -466,44 +454,36 @@
     // 2026-12-13: project contacts staff set on the staff portal's Project
     // Overview (notes.contacts: role / name / email-or-phone) come first, then
     // each scope's Leeward contact, with repeats dropped.
-    const ICON_MAIL = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>`;
-    const ICON_PHONE = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.5 19.5 0 01-6-6A19.8 19.8 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7c.1.9.4 1.8.7 2.7a2 2 0 01-.5 2.1L8 9.8a16 16 0 006 6l1.3-1.3a2 2 0 012.1-.4c.9.3 1.8.6 2.7.7a2 2 0 011.7 2z"/></svg>`;
-
     function contactLinksHtml(phone, email) {
-        const tel = phone ? `<a class="vp-contact__link" href="tel:${esc(String(phone).replace(/[^\d+]/g, ""))}">${ICON_PHONE}<span>${esc(phone)}</span></a>` : "";
-        const mail = email ? `<a class="vp-contact__link" href="mailto:${esc(email)}">${ICON_MAIL}<span>${esc(email)}</span></a>` : "";
-        return tel + mail;
+        const tel = phone ? `<a href="tel:${esc(String(phone).replace(/[^\d+]/g, ""))}">${esc(phone)}</a>` : "";
+        const mail = email ? `<a href="mailto:${esc(email)}">${esc(email)}</a>` : "";
+        return [tel, mail].filter(Boolean).join(" · ");
     }
 
-    function contactHtml(name, role, phone, email) {
-        return `
-            <div class="vp-contact">
-                <div class="vp-contact__who"><strong>${esc(name)}</strong>${role ? `<span class="vp-contact__role">${esc(role)}</span>` : ""}</div>
-                ${contactLinksHtml(phone, email)}
-            </div>`;
-    }
-
-    // 2026-12-13: project contacts staff set on the staff portal's Project
-    // Overview (notes.contacts: role / name / email-or-phone) come first, then
-    // each scope's Leeward contact, with repeats dropped.
     function renderContacts() {
         const seen = new Set();
         const people = [];
         const add = (key, html) => { key = (key || "").toLowerCase().trim(); if (!key || seen.has(key)) return; seen.add(key); people.push(html); };
-        const n = state.project.notes || {};
 
-        (n.contacts || []).forEach(c => {
+        ((state.project.notes && state.project.notes.contacts) || []).forEach(c => {
             const reach = String(c.reach || "").trim();
             const isEmail = reach.includes("@");
-            add(reach || c.name, contactHtml(c.name || reach, c.role, isEmail ? "" : reach, isEmail ? reach : ""));
-        });
-        state.project.scopes.filter(sc => sc.contact_name || sc.contact_email).forEach(sc => {
-            add(sc.contact_email || sc.contact_phone || sc.contact_name, contactHtml(sc.contact_name || sc.contact_email, "", sc.contact_phone, sc.contact_email));
+            add(reach || c.name, `
+            <div class="vp-row vp-row--stack">
+                <span><strong>${esc(c.name || reach)}</strong>${c.role ? ` <small class="vp-muted">${esc(c.role)}</small>` : ""}</span>
+                ${reach ? `<span class="vp-contact-links">${contactLinksHtml(isEmail ? "" : reach, isEmail ? reach : "")}</span>` : ""}
+            </div>`);
         });
 
-        $("contactsBody").innerHTML = people.length
-            ? `<div class="vp-contacts">${people.join("")}</div>` + ((n.contacts || []).length ? updatedLine(n) : "")
-            : `<p class="vp-empty">${esc(t("ov.noContacts"))}</p>`;
+        state.project.scopes.filter(sc => sc.contact_name || sc.contact_email).forEach(sc => {
+            add(sc.contact_email || sc.contact_phone || sc.contact_name, `
+            <div class="vp-row vp-row--stack">
+                <strong>${esc(sc.contact_name || sc.contact_email)}</strong>
+                <span class="vp-contact-links">${contactLinksHtml(sc.contact_phone, sc.contact_email)}</span>
+            </div>`);
+        });
+
+        $("contactsBody").innerHTML = people.length ? people.join("") : `<p class="vp-empty">${esc(t("ov.noContacts"))}</p>`;
     }
 
     /* ---------- Billing tab: this project's purchase orders ---------- */

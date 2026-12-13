@@ -1122,33 +1122,3 @@ body.vp-ap-page > .lang-fab { display: none; }   /* the top bar has English / Es
 .vp-banner__in svg { flex: 0 0 auto; margin-top: 2px; }
 .vp-banner__in p { margin: 0; font-size: 14.5px; font-weight: 600; line-height: 1.5; white-space: pre-line; color: inherit; }
 @media (max-width: 640px) { .vp-banner__in { padding: 10px 16px; } .vp-banner__in p { font-size: 14px; } }
-
-/* Project notes + contacts card (2026-12-13, matches the staff mockup;
-   no edit buttons on the vendor side) */
-.vp-infocard { background: #FFFFFF; border: 1px solid var(--border); border-radius: 14px; padding: 8px 28px 24px; box-shadow: 0 1px 2px rgba(11,37,69,.04); }
-.vp-infocard__sec + .vp-infocard__sec { border-top: 1px solid #E6EAEE; margin-top: 8px; }
-.vp-infocard__sec > h2 { margin: 0; padding: 20px 0 14px; font-size: 22px; font-weight: 800; letter-spacing: -0.01em; color: var(--text); border-bottom: 1px solid #E6EAEE; }
-.vp-infocard .vp-empty { margin-top: 14px; }
-.vp-infocard__updated { margin: 14px 0 0; font-size: 13px; color: var(--text-soft); }
-
-.vp-notes { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 18px 28px; padding-top: 16px; }
-.vp-notes__item { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.vp-notes__label { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-soft); }
-.vp-notes__value { font-size: 26px; font-weight: 700; line-height: 1.2; color: var(--text); overflow-wrap: anywhere; }
-.vp-notes__value--long { font-size: 15px; font-weight: 500; line-height: 1.5; }
-.vp-notes__item:has(.vp-notes__value--long) { grid-column: 1 / -1; }
-
-.vp-contacts { display: flex; flex-direction: column; }
-.vp-contact { display: flex; flex-direction: column; gap: 6px; padding: 14px 0; border-top: 1px solid #E6EAEE; }
-.vp-contact:first-child { border-top: 0; }
-.vp-contact__who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 0; }
-.vp-contact__who strong { font-size: 17px; font-weight: 700; color: var(--text); }
-.vp-contact__role { font-size: 15px; color: var(--text-soft); }
-.vp-contact__role::before { content: ""; display: inline-block; width: 1px; height: 16px; margin: 0 12px; background: #C3CCD5; vertical-align: -2px; }
-.vp-contact__link { display: inline-flex; align-items: center; gap: 10px; min-height: 32px; font-size: 15px; font-weight: 500; color: var(--accent); text-decoration: none; overflow-wrap: anywhere; }
-.vp-contact__link:hover span { text-decoration: underline; }
-.vp-contact__link svg { flex: none; }
-@media (max-width: 600px) {
-  .vp-infocard { padding: 4px 18px 18px; }
-  .vp-notes__value { font-size: 22px; }
-}
