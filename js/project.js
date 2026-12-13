@@ -451,18 +451,39 @@
             line(t("pw.coi"), coiLine, coiFile && coiFile.id, warn);
     }
 
+    // 2026-12-13: project contacts staff set on the staff portal's Project
+    // Overview (notes.contacts: role / name / email-or-phone) come first, then
+    // each scope's Leeward contact, with repeats dropped.
+    function contactLinksHtml(phone, email) {
+        const tel = phone ? `<a href="tel:${esc(String(phone).replace(/[^\d+]/g, ""))}">${esc(phone)}</a>` : "";
+        const mail = email ? `<a href="mailto:${esc(email)}">${esc(email)}</a>` : "";
+        return [tel, mail].filter(Boolean).join(" · ");
+    }
+
     function renderContacts() {
         const seen = new Set();
-        const people = state.project.scopes.filter(sc => sc.contact_name || sc.contact_email).filter(sc => {
-            const key = (sc.contact_email || sc.contact_name || "").toLowerCase();
-            if (seen.has(key)) return false;
-            seen.add(key); return true;
+        const people = [];
+        const add = (key, html) => { key = (key || "").toLowerCase().trim(); if (!key || seen.has(key)) return; seen.add(key); people.push(html); };
+
+        ((state.project.notes && state.project.notes.contacts) || []).forEach(c => {
+            const reach = String(c.reach || "").trim();
+            const isEmail = reach.includes("@");
+            add(reach || c.name, `
+            <div class="vp-row vp-row--stack">
+                <span><strong>${esc(c.name || reach)}</strong>${c.role ? ` <small class="vp-muted">${esc(c.role)}</small>` : ""}</span>
+                ${reach ? `<span class="vp-contact-links">${contactLinksHtml(isEmail ? "" : reach, isEmail ? reach : "")}</span>` : ""}
+            </div>`);
         });
-        $("contactsBody").innerHTML = people.length ? people.map(sc => `
+
+        state.project.scopes.filter(sc => sc.contact_name || sc.contact_email).forEach(sc => {
+            add(sc.contact_email || sc.contact_phone || sc.contact_name, `
             <div class="vp-row vp-row--stack">
                 <strong>${esc(sc.contact_name || sc.contact_email)}</strong>
-                <span class="vp-contact-links">${sc.contact_phone ? `<a href="tel:${esc(String(sc.contact_phone).replace(/[^\d+]/g, ""))}">${esc(sc.contact_phone)}</a>` : ""}${sc.contact_phone && sc.contact_email ? " · " : ""}${sc.contact_email ? `<a href="mailto:${esc(sc.contact_email)}">${esc(sc.contact_email)}</a>` : ""}</span>
-            </div>`).join("") : `<p class="vp-empty">${esc(t("ov.noContacts"))}</p>`;
+                <span class="vp-contact-links">${contactLinksHtml(sc.contact_phone, sc.contact_email)}</span>
+            </div>`);
+        });
+
+        $("contactsBody").innerHTML = people.length ? people.join("") : `<p class="vp-empty">${esc(t("ov.noContacts"))}</p>`;
     }
 
     /* ---------- Billing tab: this project's purchase orders ---------- */
