@@ -118,6 +118,11 @@
 <script>
 (async function () {
     "use strict";
+    // The FAQ is edited in the staff portal now (IT Tools › Vendor Help
+    // Center, 2026-12-14): open that article, keeping #q links. This page
+    // stays as the fallback until the Help Center is set up.
+    const live = await VP.api("vendor-auth", "help_article", { slug: "vendor-faq" });
+    if (live && live.ok && live.article) { location.replace(`article.html?a=vendor-faq${location.hash || ""}`); return; }
     // Signed in: the portal's top bar. Signed out: the public one.
     if (VP.getSession()) {
         const me = await VP.requireMe({ allowPending: true });

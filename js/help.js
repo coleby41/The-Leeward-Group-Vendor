@@ -3,7 +3,8 @@
    portal's Help Center look). Articles are written in the staff portal
    (IT Tools › Vendor Help Center) and come from vendor-auth "help";
    until that's set up, the built-in list below shows instead. The Vendor
-   FAQ (faq.html) is always the first article under Getting started.
+   FAQ is an article written in the builder too (slug vendor-faq); the
+   built-in list links the old faq.html instead.
    Search looks through article titles, summaries and words, and every
    FAQ question, and links straight to the question (faq.html#q5).
    help.html?q=word opens with that search (the article page uses it). */
@@ -56,9 +57,12 @@
                 articles: arts.map(k => ({ title: t(k), href: null, words: "" })),
             }));
         }
-        // The Vendor FAQ is always the first article under Getting started.
-        const home = list.find(x => x.slug === "getting-started") || list[0];
-        if (home) home.articles.unshift({ title: t("help.faqTitle"), href: "faq.html", words: t("help.faqBody") });
+        // Built-in list only: the Vendor FAQ first under Getting started.
+        // (Once the Help Center is set up, the FAQ is an article like any other.)
+        if (!server) {
+            const home = list.find(x => x.slug === "getting-started") || list[0];
+            if (home) home.articles.unshift({ title: t("help.faqTitle"), href: "faq.html", words: t("help.faqBody") });
+        }
         return list.filter(x => x.articles.length);
     }
 
@@ -90,7 +94,7 @@
         const arts = [];
         model().forEach(tp => tp.articles.forEach(a => { if (hit(`${a.title} ${a.words}`)) arts.push({ ...a, topic: tp.name }); }));
         const faq = [];
-        for (let n = 1; n <= FAQ_COUNT; n++) {
+        for (let n = 1; n <= (server ? 0 : FAQ_COUNT); n++) {
             const body = (VP.tHtml(`faq.a${n}Html`) || "").replace(/<[^>]+>/g, " ");
             if (hit(t(`faq.q${n}`)) || hit(body)) faq.push(n);
         }

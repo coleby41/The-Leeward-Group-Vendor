@@ -24,7 +24,7 @@
     const ALLOWED = {
         P: [], H2: [], H3: [], STRONG: [], B: [], EM: [], I: [], U: [], S: [], STRIKE: [], BR: [], HR: [],
         UL: [], OL: [], LI: [], BLOCKQUOTE: [], A: ["href"], IMG: ["src", "alt"], FIGURE: [],
-        DIV: ["class"], DETAILS: ["class"], SUMMARY: [], SPAN: [],
+        DIV: ["class"], DETAILS: ["class", "id"], SUMMARY: [], SPAN: [],
     };
     const OK_CLASSES = ["hc-callout", "hc-callout--warn", "hc-callout--tip", "hc-dropdown", "hc-dropdown__body"];
     function clean(html) {
@@ -46,6 +46,7 @@
                     const cls = el.getAttribute("class").split(/\s+/).filter(c => OK_CLASSES.includes(c));
                     if (cls.length) el.setAttribute("class", cls.join(" ")); else el.removeAttribute("class");
                 }
+                if (el.hasAttribute("id") && !/^[a-z][a-z0-9-]{0,40}$/i.test(el.getAttribute("id"))) el.removeAttribute("id");
                 if (el.tagName === "A") {
                     const href = (el.getAttribute("href") || "").trim();
                     if (!/^(https?:|mailto:|tel:|#|[a-z0-9-]+\.html)/i.test(href)) el.removeAttribute("href");
@@ -104,7 +105,16 @@
 
         $("artView").classList.remove("hidden");
         $("artMissing").classList.add("hidden");
+        openHash();
     }
+
+    // A link to one question (article.html?a=vendor-faq#q5) opens it.
+    function openHash() {
+        const id = (location.hash || "").slice(1);
+        const el = /^[a-z][a-z0-9-]{0,40}$/i.test(id) && document.getElementById(id);
+        if (el && el.tagName === "DETAILS" && $("artBody").contains(el)) { el.open = true; el.scrollIntoView({ block: "start" }); }
+    }
+    window.addEventListener("hashchange", openHash);
 
     function missing() {
         document.title = t("help.title");
