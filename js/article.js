@@ -2,8 +2,8 @@
    Articles are written in the staff portal (IT Tools › Vendor Help
    Center) and come from vendor-auth "help_article". Left: the other
    articles in the same topic (a drop-down on phones). Right: breadcrumb,
-   search (goes to help.html?q=), the title, who wrote it and when it was
-   updated, Copy link, the article, related articles and how to reach a
+   the title, who published it (with their staff portal profile picture)
+   and when it was updated, Copy link, the article, related articles and how to reach a
    person. Spanish shows when the vendor picked Spanish and the article
    has been translated; otherwise English, with a short note.
    The article HTML is cleaned here again before it's shown. */
@@ -134,11 +134,6 @@
         const label = $("artCopyLabel");
         label.textContent = t("art.copied");
         setTimeout(() => { label.textContent = t("art.copy"); }, 2000);
-    });
-    $("artSearch").addEventListener("keydown", e => {
-        if (e.key !== "Enter") return;
-        const q = e.target.value.trim();
-        if (q) location.href = `help.html?q=${encodeURIComponent(q)}`;
     });
     document.addEventListener("vp:lang", render);
 
