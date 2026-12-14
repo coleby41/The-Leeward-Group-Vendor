@@ -1,8 +1,12 @@
-/* Vendor Help Center (2026-12-08).
-   Topics with their articles. The Vendor FAQ is live; the others are
-   planned and show "Coming soon" until they're written (set href to
-   publish one). Search looks through article titles and every FAQ
-   question, and links straight to the question (faq.html#q5). */
+/* Vendor Help Center (2026-12-08; redesigned 2026-12-14).
+   Topics with their articles, as rows with article chips (the staff
+   portal's Help Center look). Articles are written in the staff portal
+   (IT Tools › Vendor Help Center) and come from vendor-auth "help";
+   until that's set up, the built-in list below shows instead. The Vendor
+   FAQ (faq.html) is always the first article under Getting started.
+   Search looks through article titles, summaries and words, and every
+   FAQ question, and links straight to the question (faq.html#q5).
+   help.html?q=word opens with that search (the article page uses it). */
 (async function () {
     "use strict";
     const $ = id => document.getElementById(id);
@@ -19,33 +23,60 @@
         paper: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M9 13h6M9 17h4"></path>',
         pay: '<rect x="2" y="6" width="20" height="13" rx="2"></rect><path d="M2 10h20M6 15h4"></path>',
         proj: '<path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"></path>',
-        stuck: '<circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 4-6 8-6s8 2 8 6"></path>',
+        help: '<circle cx="12" cy="12" r="9"></circle><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"></path>',
     };
-    // [title key, href] — href null = not written yet.
-    const TOPICS = [
-        ["start", [["help.faqTitle", "faq.html"], ["help.a.signin", null], ["help.a.team", null], ["help.a.spanish", null]]],
-        ["bid", [["help.a.respond", null], ["help.a.pricing", null], ["help.a.award", null]]],
-        ["paper", [["help.a.coi", null], ["help.a.renew", null], ["help.a.sign", null], ["help.a.w9", null]]],
-        ["pay", [["help.a.sov", null], ["help.a.payreq", null], ["help.a.retainage", null], ["help.a.changes", null], ["help.a.nopo", null], ["help.a.paid", null]]],
-        ["proj", [["help.a.files", null], ["help.a.contacts", null]]],
+    // Built-in list: shown until the staff portal's Help Center is set up.
+    const FALLBACK = [
+        ["getting-started", "start", "help.cat.start", "help.cat.startSub", ["help.a.signin", "help.a.team", "help.a.spanish"]],
+        ["bidding", "bid", "help.cat.bid", "help.cat.bidSub", ["help.a.respond", "help.a.pricing", "help.a.award"]],
+        ["paperwork", "paper", "help.cat.paper", "help.cat.paperSub", ["help.a.coi", "help.a.renew", "help.a.sign", "help.a.w9"]],
+        ["billing", "pay", "help.cat.pay", "help.cat.paySub", ["help.a.sov", "help.a.payreq", "help.a.retainage", "help.a.changes", "help.a.paid"]],
+        ["projects", "proj", "help.cat.proj", "help.cat.projSub", ["help.a.files", "help.a.contacts"]],
     ];
     const FAQ_COUNT = 17;
 
-    function article([key, href]) {
-        return href
-            ? `<a class="vp-help-art is-live" href="${href}">${esc(t(key))}</a>`
-            : `<span class="vp-help-art">${esc(t(key))}<span class="vp-help-soon">${esc(t("help.soon"))}</span></span>`;
+    let server = null; // topics from vendor-auth "help", or null
+    const es = () => VP.lang === "es";
+    const pick = (en, sp) => (es() && sp ? sp : en);
+
+    function model() {
+        let list;
+        if (server) {
+            list = server.map(tp => ({
+                slug: tp.slug, icon: tp.icon, name: pick(tp.name, tp.name_es), summary: pick(tp.summary, tp.summary_es),
+                articles: tp.articles.map(a => ({
+                    title: pick(a.title, a.title_es),
+                    href: a.status === "published" ? `article.html?a=${encodeURIComponent(a.slug)}` : null,
+                    words: [a.summary, pick(a.text, a.text_es)].filter(Boolean).join(" "),
+                })),
+            }));
+        } else {
+            list = FALLBACK.map(([slug, icon, name, sub, arts]) => ({
+                slug, icon, name: t(name), summary: t(sub),
+                articles: arts.map(k => ({ title: t(k), href: null, words: "" })),
+            }));
+        }
+        // The Vendor FAQ is always the first article under Getting started.
+        const home = list.find(x => x.slug === "getting-started") || list[0];
+        if (home) home.articles.unshift({ title: t("help.faqTitle"), href: "faq.html", words: t("help.faqBody") });
+        return list.filter(x => x.articles.length);
     }
-    function topic(id, body) {
-        return `<section class="vp-card vp-help-topic" aria-labelledby="ht-${id}">
-            <div class="vp-help-topic__head"><span class="vp-help-topic__icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[id]}</svg></span>
-                <div><h2 id="ht-${id}">${esc(t(`help.cat.${id}`))}</h2><p>${esc(t(`help.cat.${id}Sub`))}</p></div></div>
-            ${body}
-        </section>`;
+
+    function chip(a) {
+        return a.href
+            ? `<a class="vp-hc-chip is-live" href="${esc(a.href)}">${esc(a.title)}</a>`
+            : `<span class="vp-hc-chip">${esc(a.title)}<span class="vp-hc-chip__soon">· ${esc(t("help.soonShort"))}</span></span>`;
     }
-    function renderGrid() {
-        $("helpGrid").innerHTML = TOPICS.map(([id, arts]) => topic(id, arts.map(article).join("")))
-            .concat(topic("stuck", `<p class="vp-card__text">${VP.tHtml("help.contactHtml")}</p>`)).join("");
+
+    function renderTopics() {
+        $("helpTopics").innerHTML = model().map(tp => `
+            <section class="vp-hc-topic" aria-labelledby="ht-${esc(tp.slug)}">
+                <div class="vp-hc-topic__head">
+                    <span class="vp-hc-topic__icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[tp.icon] || ICON.start}</svg></span>
+                    <div><h3 id="ht-${esc(tp.slug)}">${esc(tp.name)}</h3>${tp.summary ? `<p>${esc(tp.summary)}</p>` : ""}</div>
+                </div>
+                <div class="vp-hc-chips">${tp.articles.map(chip).join("")}</div>
+            </section>`).join("");
     }
 
     function search() {
@@ -55,20 +86,35 @@
         box.classList.toggle("hidden", !q);
         if (!q) { box.innerHTML = ""; return; }
         const words = q.toLowerCase().split(/\s+/);
-        const hit = s => { const l = s.toLowerCase(); return words.every(w => l.includes(w)); };
-        const arts = TOPICS.flatMap(([, list]) => list).filter(([k]) => hit(t(k)));
+        const hit = s => { const l = String(s || "").toLowerCase(); return words.every(w => l.includes(w)); };
+        const arts = [];
+        model().forEach(tp => tp.articles.forEach(a => { if (hit(`${a.title} ${a.words}`)) arts.push({ ...a, topic: tp.name }); }));
         const faq = [];
         for (let n = 1; n <= FAQ_COUNT; n++) {
             const body = (VP.tHtml(`faq.a${n}Html`) || "").replace(/<[^>]+>/g, " ");
             if (hit(t(`faq.q${n}`)) || hit(body)) faq.push(n);
         }
-        box.innerHTML = `<h2>${esc(t("help.results"))}</h2>`
+        const row = (href, title, where, live) => live
+            ? `<a class="vp-hc-hit" href="${esc(href)}"><strong>${esc(title)}</strong><span>${esc(where)}</span></a>`
+            : `<div class="vp-hc-hit is-soon"><strong>${esc(title)}</strong><span>${esc(where)} · ${esc(t("help.soon"))}</span></div>`;
+        box.innerHTML = `<h2 class="vp-hc-h2">${esc(t("help.results"))}</h2>`
             + (arts.length || faq.length
-                ? arts.map(article).join("") + faq.map(n => `<a class="vp-help-art is-live" href="faq.html#q${n}">${esc(t(`faq.q${n}`))}<span class="vp-help-soon vp-help-soon--faq">${esc(t("help.inFaq"))}</span></a>`).join("")
-                : `<p class="vp-card__text">${esc(t("help.noResults", { q }))}</p>`);
+                ? arts.map(a => row(a.href, a.title, a.topic, Boolean(a.href))).join("")
+                    + faq.map(n => row(`faq.html#q${n}`, t(`faq.q${n}`), t("help.inFaq"), true)).join("")
+                : `<p class="vp-hc-none">${esc(t("help.noResults", { q }))}</p>`);
     }
 
     $("helpSearch").addEventListener("input", search);
-    document.addEventListener("vp:lang", () => { renderGrid(); search(); });
-    renderGrid();
+    document.addEventListener("vp:lang", () => { renderTopics(); search(); });
+    renderTopics();
+
+    const startQ = new URLSearchParams(location.search).get("q");
+    if (startQ) { $("helpSearch").value = startQ; search(); }
+
+    const res = await VP.api("vendor-auth", "help");
+    if (res && res.ok && Array.isArray(res.topics) && res.topics.length) {
+        server = res.topics;
+        renderTopics();
+        search();
+    }
 })();

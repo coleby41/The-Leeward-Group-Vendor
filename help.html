@@ -20,28 +20,32 @@
 <script src="js/i18n-help.js"></script>
 <script src="js/portal.js"></script>
 </head>
-<body>
+<body class="vp-white">
 <main class="main-content">
-  <!-- Vendor Help Center (2026-12-08). Open to everyone: signed in it uses
-       the portal's top bar, signed out a public one. The FAQ is the first
-       article; the rest are planned and marked "Coming soon". -->
+  <!-- Vendor Help Center (2026-12-08; redesigned 2026-12-14). Open to
+       everyone: signed in it uses the portal's top bar, signed out a public
+       one. Topics and articles come from the staff portal's Help Center
+       builder (vendor-auth "help"); js/help.js has a built-in list for
+       until that's set up. The Vendor FAQ is always the first article. -->
   <section class="vp-help-band">
-    <h1 data-i18n="help.title"></h1>
-    <p data-i18n="help.intro"></p>
+    <p class="vp-help-kicker" data-i18n="help.kicker"></p>
+    <h1 data-i18n="help.heading"></h1>
+    <p data-i18n="help.intro2"></p>
     <label class="vp-help-search">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
-      <input type="search" id="helpSearch" autocomplete="off" data-i18n-ph="help.search" data-i18n-aria="help.search">
+      <input type="search" id="helpSearch" autocomplete="off" data-i18n-ph="help.search2" data-i18n-aria="help.search">
     </label>
   </section>
 
-  <div id="helpResults" class="vp-card hidden" aria-live="polite"></div>
+  <section id="helpResults" class="vp-hc-results hidden" aria-live="polite"></section>
 
   <div id="helpBrowse">
-    <a class="vp-help-start" href="faq.html">
-      <span><span class="vp-help-start__kicker" data-i18n="help.startHere"></span><strong data-i18n="help.faqTitle"></strong><span data-i18n="help.faqBody"></span></span>
-      <span class="vp-help-start__go"><span data-i18n="help.readFaq"></span> ›</span>
-    </a>
-    <div class="vp-help-grid" id="helpGrid"></div>
+    <h2 class="vp-hc-h2" data-i18n="help.topics"></h2>
+    <div id="helpTopics" class="vp-hc-topics"></div>
+    <section class="vp-hc-stuck" aria-labelledby="hcStuck">
+      <h2 id="hcStuck" data-i18n="help.stuckTitle"></h2>
+      <p data-i18n-html="help.contactHtml"></p>
+    </section>
   </div>
 </main>
 <script src="js/help.js"></script>
