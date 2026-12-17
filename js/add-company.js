@@ -68,7 +68,7 @@
             if (res.error === "w9_missing") uploaded = null;
             return fail(res.error, (res.fields || []).map(f => (f === "w9_path" ? "w9" : f)));
         }
-        try { Object.keys(sessionStorage).filter(k => k.startsWith("vp-c:")).forEach(k => sessionStorage.removeItem(k)); } catch (x) { /* ignore */ }
+        try { Object.keys(sessionStorage).filter(k => k.startsWith("vp-c:") || k.startsWith("vp-me")).forEach(k => sessionStorage.removeItem(k)); } catch (x) { /* ignore */ }
         $("doneText").textContent = t("addco.doneBody", { company: value("friendly_name") || value("legal_name") });
         form.classList.add("hidden");
         $("addDone").classList.remove("hidden");

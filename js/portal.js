@@ -453,6 +453,25 @@
         return (me?.memberships || []).filter(m => m.status === "active" && m.company_id != null).length > 1;
     }
 
+    // Companies they've applied for that Leeward hasn't approved yet.
+    function pendingCompanies() {
+        return (me?.memberships || []).filter(m => m.status === "pending" && m.company_id == null);
+    }
+
+    // On a company's Home: "<company> is waiting for The Leeward Group's approval".
+    function mountPendingNotice() {
+        const list = pendingCompanies();
+        const main = document.querySelector(".main-content");
+        if (!list.length || !main || main.querySelector(".vp-pending-note")) return;
+        const box = document.createElement("div");
+        box.className = "vp-pending-note";
+        box.setAttribute("role", "status");
+        box.innerHTML = list.map(m => `<p><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+            <span>${esc(t("menu.pendingNotice", { company: m.name || t("menu.pendingName") }))}${m.applied_at ? ` · ${esc(t("menu.appliedOn", { date: fmtDay(m.applied_at) }))}` : ""}</span></p>`).join("");
+        const band = main.querySelector(".vp-home-band, .hero-section, .vp-dash-band");
+        if (band) band.after(box); else main.prepend(box);
+    }
+
     // "Your companies" (2026-12-17): switch between companies from any page.
     // The one you're in has a check; pending applications can't be opened yet.
     function companyList(currentId) {
@@ -465,14 +484,15 @@
                         <span><span>${esc(m.name || "")}</span><small data-i18n="${m.role === "holder" ? "team.holder" : "co.memberRole"}"></small></span>
                         ${String(m.company_id) === String(currentId) ? check : ""}
                    </button>`
-                : `<div class="vp-menu__co is-pending"><span><span data-i18n="menu.pendingName"></span><small data-i18n="menu.pendingCo"></small></span></div>`).join("")}`;
+                : `<div class="vp-menu__co is-pending"><span><span>${m.name ? esc(m.name) : `<span data-i18n="menu.pendingName"></span>`}</span><small>${esc(t("menu.pendingCo"))}${m.applied_at ? ` · ${esc(t("menu.appliedOn", { date: fmtDay(m.applied_at) }))}` : ""}</small></span></div>`).join("")}`;
     }
 
     function accountMenu(user, email, withCompany, currentId, withLang) {
         const item = (href, icon, label, sub) => `<a href="${href}" role="menuitem"><span class="vp-menu__icon">${svgIcon(MENU_ICONS[icon])}</span><span><span data-i18n="${label}"></span><small data-i18n="${sub}"></small></span></a>`;
         const many = hasManyCompanies();
         return `<div class="vp-menu__who"><strong>${esc(user)}</strong><span>${esc(email)}</span></div>
-            ${many ? `${companyList(currentId)}<div class="vp-menu__sep"></div>${item("dashboard.html", "dash", "menu.dashboard", "menu.dashboardSub")}` : ""}
+            ${many || pendingCompanies().length ? `${companyList(currentId)}<div class="vp-menu__sep"></div>` : ""}
+            ${many ? item("dashboard.html", "dash", "menu.dashboard", "menu.dashboardSub") : ""}
             ${withCompany ? item("profile.html", "company", "menu.company", "menu.companySub") : ""}
             ${withCompany ? item("profile.html#team", "team", "menu.team", "menu.teamSub") : ""}
             ${isPreview() ? "" : item("add-company.html", "add", "menu.addCompany", "menu.addCompanySub")}
@@ -626,6 +646,7 @@
         }));
         [header, footer, tabbar, sheet, coband].forEach(el => el && applyI18n(el));
         if (active !== "invites" && !accountLevel) refreshInviteBadge(); // the invites page passes its own list
+        if (active === "home" || active === "dashboard") mountPendingNotice();
     }
 
     // Signed-out pages that still use the portal layout (Help Center, FAQ):

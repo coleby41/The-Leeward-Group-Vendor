@@ -319,7 +319,9 @@
         "help.backToHelp": "Back to the Help Center",
         "menu.noCompany": "No company selected",
         "menu.pendingName": "New company",
-        "menu.pendingCo": "Waiting for The Leeward Group's approval",
+        "menu.pendingCo": "Waiting for approval",
+        "menu.appliedOn": "applied {date}",
+        "menu.pendingNotice": "{company} is waiting for The Leeward Group's approval",
         "err.already_pending": "You already have a company waiting for The Leeward Group's approval. You can add another once it's reviewed.",
         "err.already_on_team": "That person is already on this company's team.",
     });
@@ -344,7 +346,9 @@
         "help.backToHelp": "Volver al Centro de ayuda",
         "menu.noCompany": "Ninguna empresa seleccionada",
         "menu.pendingName": "Nueva empresa",
-        "menu.pendingCo": "Esperando la aprobación de The Leeward Group",
+        "menu.pendingCo": "Esperando aprobación",
+        "menu.appliedOn": "solicitada el {date}",
+        "menu.pendingNotice": "{company} está esperando la aprobación de The Leeward Group",
         "err.already_pending": "Ya tiene una empresa esperando la aprobación de The Leeward Group. Podrá agregar otra cuando la revisen.",
         "err.already_on_team": "Esa persona ya está en el equipo de esta empresa.",
     });
