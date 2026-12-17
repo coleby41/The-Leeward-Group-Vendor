@@ -447,9 +447,26 @@
     // 2026-12-17: the account menu belongs to the person (My Dashboard, Add
     // another company, Help, language, sign out). On phones it also carries
     // the company's profile and team, since there's no company tab row there.
-    function accountMenu(user, email, withCompany) {
+    // "Your companies" (2026-12-17): switch between companies from any page.
+    // The one you're in has a check; pending applications can't be opened yet.
+    function companyList(currentId) {
+        const list = (me?.memberships || []).filter(m => m.status === "active" || m.status === "pending");
+        if (!list.length) return "";
+        const check = '<svg class="vp-menu__check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>';
+        return `<div class="vp-menu__label" data-i18n="menu.companies"></div>
+            ${list.map(m => m.status === "active" && m.company_id != null
+                ? `<button type="button" class="vp-menu__co ${String(m.company_id) === String(currentId) ? "is-current" : ""}" role="menuitem" data-switch-co="${esc(m.company_id)}">
+                        <span><span>${esc(m.name || "")}</span><small data-i18n="${m.role === "holder" ? "team.holder" : "co.memberRole"}"></small></span>
+                        ${String(m.company_id) === String(currentId) ? check : ""}
+                   </button>`
+                : `<div class="vp-menu__co is-pending"><span><span data-i18n="menu.pendingName"></span><small data-i18n="menu.pendingCo"></small></span></div>`).join("")}`;
+    }
+
+    function accountMenu(user, email, withCompany, currentId) {
         const item = (href, icon, label, sub) => `<a href="${href}" role="menuitem"><span class="vp-menu__icon">${svgIcon(MENU_ICONS[icon])}</span><span><span data-i18n="${label}"></span><small data-i18n="${sub}"></small></span></a>`;
         return `<div class="vp-menu__who"><strong>${esc(user)}</strong><span>${esc(email)}</span></div>
+            ${companyList(currentId)}
+            <div class="vp-menu__sep"></div>
             ${item("dashboard.html", "dash", "menu.dashboard", "menu.dashboardSub")}
             ${withCompany ? item("profile.html", "company", "menu.company", "menu.companySub") : ""}
             ${withCompany ? item("profile.html#team", "team", "menu.team", "menu.teamSub") : ""}
@@ -498,10 +515,10 @@
                     <details class="vp-account">
                         <summary aria-label="${esc(user || "Account")}">
                             <span class="vp-avatar" aria-hidden="true">${esc(initial)}</span>
-                            <span class="vp-account__who"><span class="vp-account__name">${esc(user)}</span></span>
+                            <span class="vp-account__who"><span class="vp-account__name">${esc(user)} - ${accountLevel ? `<span class="vp-account__none" data-i18n="menu.noCompany"></span>` : `<span class="vp-account__co-inline">${esc(company)}</span>`}</span></span>
                             <svg class="vp-account__caret" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
                         </summary>
-                        <div class="vp-account__menu vp-menu" role="menu">${accountMenu(user, email, false)}</div>
+                        <div class="vp-account__menu vp-menu" role="menu">${accountMenu(user, email, false, accountLevel ? null : me?.company?.id)}</div>
                     </details>
                 </div>
             </div>
@@ -553,20 +570,27 @@
         const sheet = document.createElement("div");
         sheet.className = "vp-sheet";
         sheet.hidden = true;
-        sheet.innerHTML = `<div class="vp-sheet__panel vp-menu" role="dialog" aria-modal="true" aria-label="Account"><span class="vp-sheet__grip" aria-hidden="true"></span>${accountMenu(user, email, !accountLevel)}</div>`;
+        sheet.innerHTML = `<div class="vp-sheet__panel vp-menu" role="dialog" aria-modal="true" aria-label="Account"><span class="vp-sheet__grip" aria-hidden="true"></span>${accountMenu(user, email, !accountLevel, accountLevel ? null : me?.company?.id)}</div>`;
         const closeSheet = () => { sheet.hidden = true; document.body.classList.remove("vp-sheet-open"); };
         tabbar.querySelector("[data-open-sheet]").addEventListener("click", () => { sheet.hidden = false; document.body.classList.add("vp-sheet-open"); });
         sheet.addEventListener("click", e => { if (e.target === sheet) closeSheet(); });
         document.addEventListener("keydown", e => { if (e.key === "Escape" && !sheet.hidden) closeSheet(); });
 
         document.body.prepend(header);
-        if (coband) header.after(coband);
+        if (coband) { header.classList.add("vp-top--joined"); header.after(coband); }
         placeBanner();   // under this header (2026-12-11)
         document.body.appendChild(footer);
         document.body.appendChild(tabbar);
         document.body.appendChild(sheet);
 
         [header, sheet].forEach(el => el.querySelector(".vp-signout").addEventListener("click", e => { e.preventDefault(); signOut(); }));
+        [header, sheet].forEach(el => el.addEventListener("click", async e => {
+            const b = e.target.closest("[data-switch-co]");
+            if (!b) return;
+            b.disabled = true;
+            const res = await openCompany(b.dataset.switchCo, "home.html");
+            if (!res.ok) { b.disabled = false; alert(errText(res.error)); }
+        }));
         const acct = header.querySelector(".vp-account");
         document.addEventListener("click", e => { if (acct.open && !acct.contains(e.target)) acct.open = false; });
         document.addEventListener("keydown", e => { if (e.key === "Escape") acct.open = false; });
@@ -754,7 +778,7 @@
             bar.style.background = b.color;
             bar.style.color = light ? "#0B2545" : "#FFFFFF";
             bar.innerHTML = `<div class="vp-banner__in"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 11v5"></path><path d="M12 7.5h.01"></path></svg><p>${esc(b.text)}</p></div>`;
-            const header = document.querySelector(".vp-top, .vp-ap-top, .vp-terms-top");
+            const header = document.querySelector(".vp-coband-wrap") || document.querySelector(".vp-top, .vp-ap-top, .vp-terms-top");
             if (header) { if (header.nextElementSibling !== bar) header.after(bar); }
             else if (document.body.firstElementChild !== bar) {
                 // No header (sign-in pages): very top, under the staff preview bar if there is one.

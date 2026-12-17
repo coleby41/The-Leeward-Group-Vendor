@@ -1374,3 +1374,19 @@ body.vp-shell .vp-coband-wrap ~ .main-content .vp-home-band { margin-top: -32px;
 @media (max-width: 640px) {
   .vp-addco__who, .vp-addco__grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Name button + company list in the account menu (2026-12-17, later) */
+.vp-account__name { white-space: nowrap; max-width: 420px; overflow: hidden; text-overflow: ellipsis; }
+.vp-account__co-inline { font-weight: 600; color: #3D4F62; }
+.vp-account__none { font-weight: 600; color: var(--text-soft); }
+.vp-menu__label { padding: 12px 18px 4px; font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--text-soft); }
+.vp-menu .vp-menu__co { justify-content: space-between; }
+.vp-menu__co > span { display: flex; flex-direction: column; min-width: 0; }
+.vp-menu__co.is-current { background: #F3F7FB; }
+.vp-menu__co.is-pending { display: flex; align-items: center; min-height: 48px; padding: 8px 18px; color: var(--text-soft); font-size: 14px; font-weight: 600; }
+.vp-menu__check { color: var(--accent); flex: 0 0 auto; }
+.vp-menu__sep { border-top: 1px solid #E6EAEE; margin-top: 6px; }
+/* Company header right under the top bar: no wave strip or gap between them. */
+.vp-top--joined .vp-top__waves { display: none; }
+.vp-top--joined { border-bottom: 1px solid var(--border); }
+@media (max-width: 1100px) { .vp-account__name { max-width: 300px; } }
