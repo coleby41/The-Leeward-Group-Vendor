@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en" data-title="addco.title">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
+<title>Vendor Portal – Add another company</title>
+<link rel="icon" type="image/png" href="assets/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/portal.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/theme.css">
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/i18n-help.js"></script>
+<script src="js/i18n-apply.js"></script>
+<script src="js/i18n-dash.js"></script>
+<script src="js/portal.js"></script>
+<script src="js/terms.js"></script>
+<script src="js/terms-dialog.js"></script>
+<script defer src="js/vendor/supabase-js-2.45.4.js"></script>
+</head>
+<body>
+<main class="main-content">
+  <!-- Add another company (2026-12-17): an account holder (or member) of one
+       company applies for a second company they own. The person's details
+       come from their login; only the company is asked for. Leeward approves
+       it in Vendors › Vendor Applications like any new vendor. -->
+  <section class="vp-dash-band">
+    <div>
+      <a href="dashboard.html" class="vp-coband__back" style="color:var(--accent)">← <span data-i18n="addco.back"></span></a>
+      <h1 data-i18n="addco.h1"></h1>
+      <p class="vp-dash-band__sub" data-i18n="addco.lead"></p>
+    </div>
+  </section>
+
+  <form class="vp-addco" id="addForm" novalidate style="margin-top:28px">
+    <section class="vp-card">
+      <h2 data-i18n="addco.holder"></h2>
+      <div class="vp-addco__who" style="margin-top:12px">
+        <div><span data-i18n="addco.name"></span><strong id="whoName"></strong></div>
+        <div><span data-i18n="addco.email"></span><strong id="whoEmail"></strong></div>
+        <div><span data-i18n="addco.phone"></span><strong id="whoPhone"></strong></div>
+      </div>
+      <p class="vp-card__text" style="margin-top:12px" data-i18n="addco.holderNote"></p>
+    </section>
+
+    <section class="vp-card" style="margin-top:20px">
+      <h2 data-i18n="addco.company"></h2>
+      <div class="vp-addco__grid" style="margin-top:12px">
+        <label class="auth-field"><span data-i18n="addco.legal"></span><input name="legal_name" maxlength="200" data-i18n-ph="addco.legalPh" autocomplete="organization"></label>
+        <label class="auth-field"><span data-i18n="addco.friendly"></span><input name="friendly_name" maxlength="200"></label>
+        <label class="auth-field"><span data-i18n="addco.type"></span>
+          <select name="business_type">
+            <option value="" data-i18n="addco.typePick"></option>
+            <option value="llc" data-i18n="ap.type.llc"></option>
+            <option value="corporation" data-i18n="ap.type.corporation"></option>
+            <option value="s_corporation" data-i18n="ap.type.s_corporation"></option>
+            <option value="partnership" data-i18n="ap.type.partnership"></option>
+            <option value="sole_proprietor" data-i18n="ap.type.sole_proprietor"></option>
+          </select></label>
+        <label class="auth-field"><span data-i18n="addco.tax"></span><input name="ssn_fid" maxlength="20" inputmode="numeric" autocomplete="off"></label>
+        <label class="auth-field"><span data-i18n="addco.coPhone"></span><input type="tel" name="company_phone" maxlength="40" autocomplete="tel"></label>
+        <label class="auth-field"><span data-i18n="addco.coEmail"></span><input type="email" name="company_email" maxlength="200" autocomplete="email"></label>
+        <label class="auth-field is-wide"><span data-i18n="addco.street"></span><input name="street" maxlength="200" autocomplete="address-line1"></label>
+        <label class="auth-field"><span data-i18n="addco.suite"></span><input name="suite" maxlength="60" autocomplete="address-line2"></label>
+        <label class="auth-field"><span data-i18n="addco.city"></span><input name="city" maxlength="100" autocomplete="address-level2"></label>
+        <label class="auth-field"><span data-i18n="addco.state"></span><input name="state" maxlength="2" autocomplete="address-level1" placeholder="NC"></label>
+        <label class="auth-field"><span data-i18n="addco.zip"></span><input name="zip" maxlength="10" inputmode="numeric" autocomplete="postal-code"></label>
+        <label class="auth-field"><span data-i18n="addco.website"></span><input name="website" maxlength="200" autocomplete="url"></label>
+        <label class="auth-field"><span data-i18n="addco.w9"></span><input type="file" name="w9" accept="application/pdf,.pdf"></label>
+      </div>
+      <p class="vp-addco__note" data-i18n="addco.separate"></p>
+      <label class="vp-addco__check"><input type="checkbox" name="attest_authorized"><span data-i18n="addco.attestAuth"></span></label>
+      <label class="vp-addco__check"><input type="checkbox" name="attest_accurate"><span data-i18n="addco.attestTrue"></span></label>
+      <p class="auth-message hidden" id="addMessage" role="alert"></p>
+      <div class="vp-addco__btns">
+        <a class="auth-button auth-button--secondary" href="dashboard.html" data-i18n="addco.cancel"></a>
+        <button type="submit" class="auth-button" id="submitBtn" data-i18n="addco.submit"></button>
+      </div>
+    </section>
+  </form>
+
+  <section class="vp-card vp-addco hidden" id="addDone" style="margin-top:28px">
+    <h2 data-i18n="addco.doneTitle"></h2>
+    <p class="vp-card__text" id="doneText"></p>
+    <a class="auth-button" href="dashboard.html" style="display:inline-flex;margin-top:16px" data-i18n="addco.doneBtn"></a>
+  </section>
+</main>
+<script src="js/add-company.js"></script>
+</body>
+</html>

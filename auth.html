@@ -53,7 +53,7 @@
     if (res.ok && res.session) {
         VP.setSession(res.session);
         if (res.language) VP.setLang(res.language, { save: false });
-        location.replace(res.redirect_to || "home.html");
+        location.replace(res.redirect_to || "dashboard.html");
         return;
     }
     let code = res.error || "link_invalid";

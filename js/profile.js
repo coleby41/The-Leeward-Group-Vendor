@@ -8,7 +8,7 @@
     let prefetch = first.cached ? Promise.resolve(first.cached) : first.fresh;
     const me = await VP.requireMe();
     if (me.error) return pageError(me.error);
-    VP.renderShell("account");
+    VP.renderShell("company"); // company header, Company / Team tabs (2026-12-17)
 
     let prof = null;            // profile response
     let addingTeammate = false;

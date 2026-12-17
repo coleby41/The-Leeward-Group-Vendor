@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en" data-title="dash.title">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
+<title>Vendor Portal – My Dashboard</title>
+<link rel="icon" type="image/png" href="assets/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/portal.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/theme.css">
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/i18n-help.js"></script>
+<script src="js/i18n-dash.js"></script>
+<script src="js/portal.js"></script>
+</head>
+<body>
+<main class="main-content">
+  <!-- My Dashboard (2026-12-17): the person's own page, not tied to any
+       company. Widgets cover every company they're on; each item names its
+       company and opens it. Widgets move only in Edit layout.
+       Design canvas: "Vendor Portal — multiple companies" › Home as a dashboard. -->
+  <section class="vp-dash-band">
+    <svg class="vp-dash-band__waves" aria-hidden="true" viewBox="0 0 1440 220" preserveAspectRatio="none">
+      <path d="M0 170 C 240 120, 420 220, 720 165 S 1200 110, 1440 150" fill="none" stroke="#29A9E1" stroke-width="1.5" opacity="0.24" vector-effect="non-scaling-stroke"></path>
+      <path d="M0 195 C 300 150, 520 235, 820 190 S 1250 140, 1440 178" fill="none" stroke="#1F74BC" stroke-width="1.5" opacity="0.17" vector-effect="non-scaling-stroke"></path>
+    </svg>
+    <div>
+      <p class="vp-dash-band__date" id="dashDate">&nbsp;</p>
+      <h1 id="dashTitle">&nbsp;</h1>
+      <p class="vp-dash-band__sub" id="dashSub">&nbsp;</p>
+    </div>
+    <div class="vp-dash-actions">
+      <button type="button" class="auth-button auth-button--secondary" id="editBtn" data-i18n="dash.edit"></button>
+      <button type="button" class="auth-button" id="addBtn" data-i18n="dash.add"></button>
+    </div>
+  </section>
+
+  <div id="notices"></div>
+  <p class="vp-dash-hint" id="dashHint" data-i18n="dash.hint"></p>
+  <div class="vp-widgets" id="widgets"><p class="auth-inline-copy" data-i18n="loading"></p></div>
+  <button type="button" class="vp-dash-reset hidden" id="resetBtn" data-i18n="dash.reset"></button>
+  <p class="vp-dash-foot" data-i18n="dash.footnote"></p>
+</main>
+
+<div class="popup-overlay popup-overlay--blur hidden" id="addOverlay">
+  <div class="popup" role="dialog" aria-modal="true" aria-labelledby="addTitle" style="width:min(92vw,640px);text-align:left">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:4px">
+      <h2 id="addTitle" style="margin:0" data-i18n="dash.addTitle"></h2>
+      <button type="button" class="file-preview-close-btn" id="addClose" data-i18n-aria="preview.close">✕</button>
+    </div>
+    <div id="addList"></div>
+    <p class="vp-card__text" style="margin-top:14px" data-i18n="dash.addNote"></p>
+  </div>
+</div>
+<script src="js/dashboard.js"></script>
+</body>
+</html>

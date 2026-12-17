@@ -165,11 +165,11 @@
        copy instantly and swaps in the fresh one when it arrives (usually
        identical, so nothing visibly changes). Same idea as the Staff
        Portal. Cleared on sign out; tied to the session token. */
-    const READ_ACTIONS = new Set(["me", "invites", "invite", "projects", "project", "profile", "pos", "po"]);
+    const READ_ACTIONS = new Set(["me", "invites", "invite", "projects", "project", "profile", "pos", "po", "dashboard"]);
     // Bump CACHE_VERSION whenever vendor-api's answers change shape (new or
     // renamed fields). Copies saved by an older version are thrown away, so
     // a page never flashes a stale copy that's missing the new fields.
-    const CACHE_VERSION = "8"; // 8: projects carry proposal_request (2026-12-11); 3: projects carry review (2026-11-10); 4: contract initials / Leeward signature (2026-11-19); 5: pos carry payment totals (2026-12-08); 6: review.update_requested_at (2026-12-10); 7: project notes + schedule tabs (2026-12-10)
+    const CACHE_VERSION = "9"; // 9: me carries memberships, My Dashboard (2026-12-17); 8: projects carry proposal_request (2026-12-11); 3: projects carry review (2026-11-10); 4: contract initials / Leeward signature (2026-11-19); 5: pos carry payment totals (2026-12-08); 6: review.update_requested_at (2026-12-10); 7: project notes + schedule tabs (2026-12-10)
     const CACHE_PREFIX = `vp-c:v${CACHE_VERSION}:`;
     const ME_KEY = `vp-me:v${CACHE_VERSION}`;
     // Drop copies left by older versions (they never match again anyway).
@@ -424,20 +424,36 @@
         { key: "invites", href: "invites.html", label: "tab.invites", badge: "invites" },
         { key: "projects", href: "projects.html", label: "tab.projects", badge: "projects" },
     ];
-    const NAV_PARENT = { invite: "invites", project: "projects", invoices: "projects", po: "projects" };
+    // Company header tabs (2026-12-17): the company's own pages. Company
+    // profile and Team moved here from the account menu.
+    const CO_TABS = [
+        ...NAV,
+        { key: "company", href: "profile.html", label: "menu.company" },
+        { key: "team", href: "profile.html#team", label: "menu.team" },
+    ];
+    const NAV_PARENT = { invite: "invites", project: "projects", invoices: "projects", po: "projects", profile: "company" };
+    // Pages that belong to the person, not to one company: no company header.
+    const ACCOUNT_PAGES = new Set(["dashboard", "account", "addcompany"]);
     const MENU_ICONS = {
         company: '<path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"></path>',
         team: '<circle cx="9" cy="8" r="3"></circle><path d="M3 20c0-3 3-5 6-5s6 2 6 5M17 11a3 3 0 1 0-1-5.8M21 20c0-2.2-1.6-4-4-4.6"></path>',
         help: '<circle cx="12" cy="12" r="9"></circle><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"></path>',
         out: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"></path>',
+        dash: '<rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect>',
+        add: '<circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path>',
     };
     const svgIcon = d => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
     // The account menu's links, shared by the top bar menu and the phone sheet.
-    function accountMenu(user, email, isHolder) {
+    // 2026-12-17: the account menu belongs to the person (My Dashboard, Add
+    // another company, Help, language, sign out). On phones it also carries
+    // the company's profile and team, since there's no company tab row there.
+    function accountMenu(user, email, withCompany) {
         const item = (href, icon, label, sub) => `<a href="${href}" role="menuitem"><span class="vp-menu__icon">${svgIcon(MENU_ICONS[icon])}</span><span><span data-i18n="${label}"></span><small data-i18n="${sub}"></small></span></a>`;
-        return `<div class="vp-menu__who"><strong>${esc(user)}</strong><span>${esc(email)}${isHolder ? ` · <span data-i18n="team.holder"></span>` : ""}</span></div>
-            ${item("profile.html", "company", "menu.company", "menu.companySub")}
-            ${item("profile.html#team", "team", "menu.team", "menu.teamSub")}
+        return `<div class="vp-menu__who"><strong>${esc(user)}</strong><span>${esc(email)}</span></div>
+            ${item("dashboard.html", "dash", "menu.dashboard", "menu.dashboardSub")}
+            ${withCompany ? item("profile.html", "company", "menu.company", "menu.companySub") : ""}
+            ${withCompany ? item("profile.html#team", "team", "menu.team", "menu.teamSub") : ""}
+            ${isPreview() ? "" : item("add-company.html", "add", "menu.addCompany", "menu.addCompanySub")}
             ${item("help.html", "help", "menu.help", "menu.helpSub")}
             <div class="vp-menu__lang"><span data-i18n="menu.language"></span>${langSwitch()}</div>
             <button type="button" class="vp-signout" role="menuitem"><span class="vp-menu__icon">${svgIcon(MENU_ICONS.out)}</span><span data-i18n="nav.signout"></span></button>`;
@@ -457,6 +473,8 @@
 
     function renderShell(active) {
         active = NAV_PARENT[active] || active;
+        if (active === "company" && /team/.test(location.hash)) active = "team";
+        const accountLevel = ACCOUNT_PAGES.has(active) || !me?.company;
         const email = me?.user?.email || "";
         const isHolder = me?.user?.role === "holder";
         const company = me?.company ? (me.company.friendly_name || me.company.name) : "";
@@ -469,44 +487,80 @@
         header.className = "vp-top";
         header.innerHTML = `
             <div class="vp-top__inner">
-                <a class="vp-brand" href="home.html">
+                <a class="vp-brand" href="dashboard.html">
                     <img src="${LOGO}" alt="" width="40" height="35">
                     <span class="vp-brand__text"><span class="vp-brand__name">The Leeward Group</span><span class="vp-brand__sub" data-i18n="brand.sub"></span></span>
                 </a>
-                <nav class="vp-tabs" aria-label="Main">
-                    ${NAV.map(n => `<a class="vp-tab ${active === n.key ? "is-active" : ""}" href="${n.href}" ${active === n.key ? 'aria-current="page"' : ""}><span data-i18n="${n.label}"></span>${n.badge ? `<span class="vp-count ${n.badge === "projects" ? "vp-count--warn" : ""} hidden" data-badge="${n.badge}"></span>` : ""}</a>`).join("")}
-                </nav>
+                <span class="vp-top__fill"></span>
                 <div class="vp-top__right">
+                    <a class="vp-top__link ${active === "account" ? "is-active" : ""}" href="help.html" data-i18n="menu.help"></a>
+                    ${langSwitch()}
                     <details class="vp-account">
                         <summary aria-label="${esc(user || "Account")}">
                             <span class="vp-avatar" aria-hidden="true">${esc(initial)}</span>
-                            <span class="vp-account__who"><span class="vp-account__name">${esc(user)}</span><span class="vp-account__co">${esc(company)}</span></span>
+                            <span class="vp-account__who"><span class="vp-account__name">${esc(user)}</span></span>
+                            <svg class="vp-account__caret" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
                         </summary>
-                        <div class="vp-account__menu vp-menu" role="menu">${accountMenu(user, email, isHolder)}</div>
+                        <div class="vp-account__menu vp-menu" role="menu">${accountMenu(user, email, false)}</div>
                     </details>
                 </div>
             </div>
             ${WAVES_STRIP}`;
+
+        // Second header (2026-12-17): the company you're in, and its tabs.
+        let coband = null;
+        if (!accountLevel) {
+            coband = document.createElement("div");
+            coband.className = "vp-coband-wrap";
+            coband.innerHTML = `
+                <section class="vp-coband">
+                    <div class="vp-coband__in">
+                        <a class="vp-coband__back" href="dashboard.html">← <span data-i18n="co.back"></span></a>
+                        <div class="vp-coband__title">
+                            <p class="vp-coband__name">${esc(company)}</p>
+                            <span class="vp-coband__role" data-i18n="${isHolder ? "team.holder" : "co.memberRole"}"></span>
+                        </div>
+                    </div>
+                </section>
+                <nav class="vp-cotabs" aria-label="${esc(company)}">
+                    <div class="vp-cotabs__in">
+                        ${CO_TABS.map(n => `<a class="vp-tab ${active === n.key ? "is-active" : ""}" href="${n.href}" ${active === n.key ? 'aria-current="page"' : ""}><span data-i18n="${n.label}"></span>${n.badge ? `<span class="vp-count ${n.badge === "projects" ? "vp-count--warn" : ""} hidden" data-badge="${n.badge}"></span>` : ""}</a>`).join("")}
+                    </div>
+                </nav>`;
+            coband.querySelectorAll('.vp-cotabs a[href^="profile.html"]').forEach(a => a.addEventListener("click", () => {
+                // Same page, different hash: let profile.js scroll, and move the highlight.
+                setTimeout(() => {
+                    const team = /team/.test(location.hash);
+                    coband.querySelectorAll(".vp-cotabs a").forEach(x => {
+                        const on = (x.getAttribute("href") === "profile.html#team") === team && x.getAttribute("href").startsWith("profile.html");
+                        x.classList.toggle("is-active", on);
+                    });
+                }, 0);
+            }));
+        }
 
         const footer = makeFooter(true);
 
         const tabbar = document.createElement("nav");
         tabbar.className = "vp-tabbar";
         tabbar.setAttribute("aria-label", "Main");
-        tabbar.innerHTML = NAV.map(n => `<a href="${n.href}" class="${active === n.key ? "is-active" : ""}" ${active === n.key ? 'aria-current="page"' : ""}><span>${ICONS[n.key]}</span><span data-i18n="${n.label}"></span>${n.badge ? `<span class="vp-count ${n.badge === "projects" ? "vp-count--warn" : ""} hidden" data-badge="${n.badge}"></span>` : ""}</a>`).join("")
+        const phoneTabs = accountLevel ? [{ key: "dashboard", href: "dashboard.html", label: "menu.dashboard" }] : NAV;
+        tabbar.classList.toggle("vp-tabbar--account", accountLevel);
+        tabbar.innerHTML = phoneTabs.map(n => `<a href="${n.href}" class="${active === n.key ? "is-active" : ""}" ${active === n.key ? 'aria-current="page"' : ""}><span>${ICONS[n.key] || svgIcon(MENU_ICONS.dash)}</span><span data-i18n="${n.label}"></span>${n.badge ? `<span class="vp-count ${n.badge === "projects" ? "vp-count--warn" : ""} hidden" data-badge="${n.badge}"></span>` : ""}</a>`).join("")
             + `<button type="button" class="${active === "account" ? "is-active" : ""}" data-open-sheet aria-haspopup="dialog"><span>${ICONS.account}</span><span data-i18n="tab.account"></span></button>`;
 
         // Phone: the account menu opens as a bottom sheet from the tab bar.
         const sheet = document.createElement("div");
         sheet.className = "vp-sheet";
         sheet.hidden = true;
-        sheet.innerHTML = `<div class="vp-sheet__panel vp-menu" role="dialog" aria-modal="true" aria-label="Account"><span class="vp-sheet__grip" aria-hidden="true"></span>${accountMenu(user, email, isHolder)}</div>`;
+        sheet.innerHTML = `<div class="vp-sheet__panel vp-menu" role="dialog" aria-modal="true" aria-label="Account"><span class="vp-sheet__grip" aria-hidden="true"></span>${accountMenu(user, email, !accountLevel)}</div>`;
         const closeSheet = () => { sheet.hidden = true; document.body.classList.remove("vp-sheet-open"); };
         tabbar.querySelector("[data-open-sheet]").addEventListener("click", () => { sheet.hidden = false; document.body.classList.add("vp-sheet-open"); });
         sheet.addEventListener("click", e => { if (e.target === sheet) closeSheet(); });
         document.addEventListener("keydown", e => { if (e.key === "Escape" && !sheet.hidden) closeSheet(); });
 
         document.body.prepend(header);
+        if (coband) header.after(coband);
         placeBanner();   // under this header (2026-12-11)
         document.body.appendChild(footer);
         document.body.appendChild(tabbar);
@@ -522,8 +576,8 @@
             setLang(b.dataset.setLang);
             store.set("vp-lang-picked", "1");
         }));
-        [header, footer, tabbar, sheet].forEach(el => applyI18n(el));
-        if (active !== "invites") refreshInviteBadge(); // the invites page passes its own list
+        [header, footer, tabbar, sheet, coband].forEach(el => el && applyI18n(el));
+        if (active !== "invites" && !accountLevel) refreshInviteBadge(); // the invites page passes its own list
     }
 
     // Signed-out pages that still use the portal layout (Help Center, FAQ):
@@ -570,6 +624,21 @@
         const p = new Set(invites.filter(i => i.coi_needed).map(i => i.project_id)).size;
         document.querySelectorAll('[data-badge="invites"]').forEach(b => { b.textContent = String(n); b.classList.toggle("hidden", n === 0); });
         document.querySelectorAll('[data-badge="projects"]').forEach(b => { b.textContent = String(p); b.classList.toggle("hidden", p === 0); });
+    }
+
+    /* ---------- switching companies (2026-12-17) ----------
+       One login can be on several companies. The session points at one at
+       a time; opening another company re-points it on the server, then
+       forgets every remembered page (they belonged to the other company). */
+    async function openCompany(companyId, href) {
+        const current = me?.company?.id ?? readMeCache()?.company?.id;
+        if (current != null && String(current) === String(companyId)) { location.href = href || "home.html"; return { ok: true }; }
+        const res = await api("vendor-api", "switch_company", { company_id: companyId });
+        if (!res.ok) return res;
+        try { window.sessionStorage.removeItem(ME_KEY); } catch (e) { /* ignore */ }
+        clearCache();
+        location.href = href || "home.html";
+        return res;
     }
 
     /* ---------- project paperwork: whose turn is it? (2026-11-10) ---------- */
@@ -626,7 +695,7 @@
     // Signed in: the portal's pages. Signed out (sign-in, apply, FAQ, terms…):
     // the public pages. Both carry the Terms of Use.
     const FOOTER_LINKS = {
-        signedIn: [["home.html", "tab.home"], ["invites.html", "nav.invites"], ["projects.html", "nav.projects"], ["profile.html", "nav.profile"], ["help.html", "menu.help"], ["terms.html", "footer.terms"]],
+        signedIn: [["dashboard.html", "menu.dashboard"], ["home.html", "tab.home"], ["invites.html", "nav.invites"], ["projects.html", "nav.projects"], ["profile.html", "nav.profile"], ["help.html", "menu.help"], ["terms.html", "footer.terms"]],
         public: [["index.html", "footer.signin"], ["apply.html", "footer.apply"], ["help.html", "menu.help"], ["terms.html", "footer.terms"]],
     };
     function makeFooter(signedIn) {
@@ -652,6 +721,7 @@
         index: "signin", auth: "signin", apply: "apply", pending: "pending", home: "home",
         invites: "invites", invite: "invites", i: "invites", projects: "projects", project: "projects",
         po: "billing", invoices: "billing", profile: "profile", help: "help", faq: "help", article: "help", terms: "terms",
+        dashboard: "home", "add-company": "profile",
     };
     let bannerData;   // undefined = not asked yet; null = none
     let bannerAsk = null;
@@ -729,6 +799,6 @@
         peek, swr, same, seed,
         get me() { return me; },
         fmtDateTime, fmtShort, fmtDay, fmtMoney, daysLeft, daysLeftText,
-        store, projectTodo, waitingOnLeeward, isPreview,
+        store, projectTodo, waitingOnLeeward, isPreview, openCompany,
     };
 })();

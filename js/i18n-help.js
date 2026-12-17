@@ -293,3 +293,29 @@
         "art.back": "Volver al Centro de ayuda",
     });
 })();
+
+/* One login, many companies (2026-12-17): the person's menu and the
+   company header. Loaded on every page, so the shell can use them. */
+(function () {
+    const S = window.VP_STRINGS = window.VP_STRINGS || { en: {}, es: {} };
+    Object.assign(S.en, {
+        "menu.dashboard": "My Dashboard",
+        "menu.dashboardSub": "All your companies",
+        "menu.addCompany": "Add another company",
+        "menu.addCompanySub": "Another business you own",
+        "co.back": "My Dashboard",
+        "co.memberRole": "Member · view only",
+        "err.already_pending": "You already have a company waiting for The Leeward Group's approval. You can add another once it's reviewed.",
+        "err.already_on_team": "That person is already on this company's team.",
+    });
+    Object.assign(S.es, {
+        "menu.dashboard": "Mi panel",
+        "menu.dashboardSub": "Todas sus empresas",
+        "menu.addCompany": "Agregar otra empresa",
+        "menu.addCompanySub": "Otro negocio que le pertenece",
+        "co.back": "Mi panel",
+        "co.memberRole": "Miembro · solo lectura",
+        "err.already_pending": "Ya tiene una empresa esperando la aprobación de The Leeward Group. Podrá agregar otra cuando la revisen.",
+        "err.already_on_team": "Esa persona ya está en el equipo de esta empresa.",
+    });
+})();
