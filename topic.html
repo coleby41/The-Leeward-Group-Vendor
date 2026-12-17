@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" data-title="title.help">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
+<title>Vendor Portal – Help topic</title>
+<link rel="icon" type="image/png" href="assets/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/portal.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/theme.css">
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/i18n-po.js"></script>
+<script src="js/i18n-help.js"></script>
+<script src="js/portal.js"></script>
+<script src="js/help-data.js"></script>
+</head>
+<body class="vp-white">
+<main class="main-content">
+  <!-- Help Center topic (2026-12-17): one topic with every article in it,
+       each with its summary, last update, reading time, or "Coming soon".
+       topic.html?t=<topic slug>. Opened from the Help Center's topic rows. -->
+  <section class="vp-help-band">
+    <nav class="vp-hc-crumbs" id="topicCrumbs" aria-label="Breadcrumb"></nav>
+    <div class="vp-topic-head">
+      <span class="vp-hc-topic__icon" id="topicIcon"></span>
+      <div><h1 id="topicName">&nbsp;</h1><p id="topicSum"></p></div>
+    </div>
+    <p class="vp-topic-count" id="topicCount"></p>
+  </section>
+
+  <div class="vp-topic">
+    <section class="vp-topic__main" aria-labelledby="artsTitle">
+      <h2 class="vp-hc-h2" id="artsTitle" data-i18n="help.articles"></h2>
+      <div id="topicArticles"><p class="auth-inline-copy" data-i18n="loading"></p></div>
+    </section>
+    <aside class="vp-topic__side">
+      <section>
+        <h2 class="vp-hc-h2" data-i18n="help.otherTopics"></h2>
+        <div id="otherTopics"></div>
+      </section>
+      <section class="vp-hc-stuck">
+        <h2 data-i18n="help.stuckTitle"></h2>
+        <p data-i18n-html="help.contactHtml"></p>
+      </section>
+    </aside>
+  </div>
+</main>
+<script src="js/topic.js"></script>
+</body>
+</html>

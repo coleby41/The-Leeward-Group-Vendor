@@ -86,7 +86,8 @@
             return `<a class="vp-art-side__link" href="article.html?a=${encodeURIComponent(s.slug)}">${label}</a>`;
         }).join("");
 
-        $("artCrumbs").innerHTML = `<a href="help.html">${esc(t("help.heading"))}</a><span aria-hidden="true">›</span><span>${esc(topic)}</span>`;
+        const topicHref = data.topic && data.topic.slug ? `topic.html?t=${encodeURIComponent(data.topic.slug)}` : null;
+        $("artCrumbs").innerHTML = `<a href="help.html">${esc(t("help.heading"))}</a><span aria-hidden="true">›</span>${topicHref ? `<a href="${topicHref}">${esc(topic)}</a>` : `<span>${esc(topic)}</span>`}`;
         $("artTitle").textContent = title;
 
         const who = a.author_name || "The Leeward Group";

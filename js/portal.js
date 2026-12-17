@@ -768,7 +768,7 @@
     const BANNER_PAGES = {   // page file -> the page name staff pick in Vendor settings
         index: "signin", auth: "signin", apply: "apply", pending: "pending", home: "home",
         invites: "invites", invite: "invites", i: "invites", projects: "projects", project: "projects",
-        po: "billing", invoices: "billing", profile: "profile", help: "help", faq: "help", article: "help", terms: "terms",
+        po: "billing", invoices: "billing", profile: "profile", help: "help", faq: "help", article: "help", topic: "help", terms: "terms",
         dashboard: "home", "add-company": "profile",
     };
     let bannerData;   // undefined = not asked yet; null = none
