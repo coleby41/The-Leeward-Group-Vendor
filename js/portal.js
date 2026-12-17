@@ -529,27 +529,42 @@
         if (!accountLevel) {
             coband = document.createElement("div");
             coband.className = "vp-coband-wrap";
-            // Order (2026-12-17): top bar › company tabs › banner › company name band.
+            // Company strip (2026-12-17, "Fewer layers" option C): one thin dark
+            // bar under the top bar with ← My Dashboard, the company name + role
+            // (click to switch companies) and the company's tabs. Banner goes under it.
+            const currentId = me?.company?.id;
             coband.innerHTML = `
-                <nav class="vp-cotabs" aria-label="${esc(company)}">
-                    <div class="vp-cotabs__in">
-                        ${CO_TABS.map(n => `<a class="vp-tab ${active === n.key ? "is-active" : ""}" href="${n.href}" ${active === n.key ? 'aria-current="page"' : ""}><span data-i18n="${n.label}"></span>${n.badge ? `<span class="vp-count ${n.badge === "projects" ? "vp-count--warn" : ""} hidden" data-badge="${n.badge}"></span>` : ""}</a>`).join("")}
+                <div class="vp-costrip">
+                    <div class="vp-costrip__in">
+                        <a class="vp-costrip__back" href="dashboard.html">← <span data-i18n="co.back"></span></a>
+                        <span class="vp-costrip__sep" aria-hidden="true"></span>
+                        <details class="vp-costrip__co">
+                            <summary>
+                                <span class="vp-costrip__name">${esc(company)}</span>
+                                <span class="vp-costrip__role" data-i18n="${isHolder ? "team.holder" : "co.memberRole"}"></span>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#A9D8F2" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+                            </summary>
+                            <div class="vp-account__menu vp-menu vp-costrip__menu" role="menu">
+                                ${companyList(currentId)}
+                                <div class="vp-menu__sep"></div>
+                                <a href="dashboard.html" role="menuitem"><span class="vp-menu__icon">${svgIcon(MENU_ICONS.dash)}</span><span><span data-i18n="menu.dashboard"></span><small data-i18n="menu.dashboardSub"></small></span></a>
+                                ${isPreview() ? "" : `<a href="add-company.html" role="menuitem"><span class="vp-menu__icon">${svgIcon(MENU_ICONS.add)}</span><span><span data-i18n="menu.addCompany"></span><small data-i18n="menu.addCompanySub"></small></span></a>`}
+                            </div>
+                        </details>
+                        <span class="vp-costrip__fill"></span>
+                        <nav class="vp-costrip__tabs" aria-label="${esc(company)}">
+                            ${CO_TABS.map(n => `<a class="${active === n.key ? "is-active" : ""}" href="${n.href}" ${active === n.key ? 'aria-current="page"' : ""}><span data-i18n="${n.label}"></span>${n.badge ? `<span class="vp-count ${n.badge === "projects" ? "vp-count--warn" : ""} hidden" data-badge="${n.badge}"></span>` : ""}</a>`).join("")}
+                        </nav>
                     </div>
-                </nav>
-                <section class="vp-coband">
-                    <div class="vp-coband__in">
-                        <a class="vp-coband__back" href="dashboard.html">← <span data-i18n="co.back"></span></a>
-                        <div class="vp-coband__title">
-                            <p class="vp-coband__name">${esc(company)}</p>
-                            <span class="vp-coband__role" data-i18n="${isHolder ? "team.holder" : "co.memberRole"}"></span>
-                        </div>
-                    </div>
-                </section>`;
-            coband.querySelectorAll('.vp-cotabs a[href^="profile.html"]').forEach(a => a.addEventListener("click", () => {
+                </div>`;
+            const coMenu = coband.querySelector(".vp-costrip__co");
+            document.addEventListener("click", e => { if (coMenu.open && !coMenu.contains(e.target)) coMenu.open = false; });
+            document.addEventListener("keydown", e => { if (e.key === "Escape") coMenu.open = false; });
+            coband.querySelectorAll('.vp-costrip__tabs a[href^="profile.html"]').forEach(a => a.addEventListener("click", () => {
                 // Same page, different hash: let profile.js scroll, and move the highlight.
                 setTimeout(() => {
                     const team = /team/.test(location.hash);
-                    coband.querySelectorAll(".vp-cotabs a").forEach(x => {
+                    coband.querySelectorAll(".vp-costrip__tabs a").forEach(x => {
                         const on = (x.getAttribute("href") === "profile.html#team") === team && x.getAttribute("href").startsWith("profile.html");
                         x.classList.toggle("is-active", on);
                     });
@@ -585,7 +600,7 @@
         document.body.appendChild(sheet);
 
         [header, sheet].forEach(el => el.querySelector(".vp-signout").addEventListener("click", e => { e.preventDefault(); signOut(); }));
-        [header, sheet].forEach(el => el.addEventListener("click", async e => {
+        [header, sheet, coband].forEach(el => el && el.addEventListener("click", async e => {
             const b = e.target.closest("[data-switch-co]");
             if (!b) return;
             b.disabled = true;
@@ -781,7 +796,7 @@
             bar.innerHTML = `<div class="vp-banner__in"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 11v5"></path><path d="M12 7.5h.01"></path></svg><p>${esc(b.text)}</p></div>`;
             // Company pages: under the company tabs, above the company name band.
             // Other pages: right under the top bar (2026-12-17).
-            const header = document.querySelector(".vp-cotabs") || document.querySelector(".vp-top, .vp-ap-top, .vp-terms-top");
+            const header = document.querySelector(".vp-coband-wrap") || document.querySelector(".vp-top, .vp-ap-top, .vp-terms-top");
             if (header) { if (header.nextElementSibling !== bar) header.after(bar); }
             else if (document.body.firstElementChild !== bar) {
                 // No header (sign-in pages): very top, under the staff preview bar if there is one.
