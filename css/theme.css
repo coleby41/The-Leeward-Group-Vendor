@@ -1390,3 +1390,8 @@ body.vp-shell .vp-coband-wrap ~ .main-content .vp-home-band { margin-top: -32px;
 .vp-top--joined .vp-top__waves { display: none; }
 .vp-top--joined { border-bottom: 1px solid var(--border); }
 @media (max-width: 1100px) { .vp-account__name { max-width: 300px; } }
+
+/* Order on company pages (2026-12-17): top bar › tabs › banner › company band.
+   The company band is near-black so it reads apart from the page's navy hero. */
+.vp-cotabs { border-bottom: 1px solid var(--border); }
+.vp-coband { background: #111418 var(--vp-waves-navy) center / 100% 100% no-repeat; }

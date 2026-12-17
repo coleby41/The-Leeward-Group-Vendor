@@ -529,7 +529,13 @@
         if (!accountLevel) {
             coband = document.createElement("div");
             coband.className = "vp-coband-wrap";
+            // Order (2026-12-17): top bar › company tabs › banner › company name band.
             coband.innerHTML = `
+                <nav class="vp-cotabs" aria-label="${esc(company)}">
+                    <div class="vp-cotabs__in">
+                        ${CO_TABS.map(n => `<a class="vp-tab ${active === n.key ? "is-active" : ""}" href="${n.href}" ${active === n.key ? 'aria-current="page"' : ""}><span data-i18n="${n.label}"></span>${n.badge ? `<span class="vp-count ${n.badge === "projects" ? "vp-count--warn" : ""} hidden" data-badge="${n.badge}"></span>` : ""}</a>`).join("")}
+                    </div>
+                </nav>
                 <section class="vp-coband">
                     <div class="vp-coband__in">
                         <a class="vp-coband__back" href="dashboard.html">← <span data-i18n="co.back"></span></a>
@@ -538,12 +544,7 @@
                             <span class="vp-coband__role" data-i18n="${isHolder ? "team.holder" : "co.memberRole"}"></span>
                         </div>
                     </div>
-                </section>
-                <nav class="vp-cotabs" aria-label="${esc(company)}">
-                    <div class="vp-cotabs__in">
-                        ${CO_TABS.map(n => `<a class="vp-tab ${active === n.key ? "is-active" : ""}" href="${n.href}" ${active === n.key ? 'aria-current="page"' : ""}><span data-i18n="${n.label}"></span>${n.badge ? `<span class="vp-count ${n.badge === "projects" ? "vp-count--warn" : ""} hidden" data-badge="${n.badge}"></span>` : ""}</a>`).join("")}
-                    </div>
-                </nav>`;
+                </section>`;
             coband.querySelectorAll('.vp-cotabs a[href^="profile.html"]').forEach(a => a.addEventListener("click", () => {
                 // Same page, different hash: let profile.js scroll, and move the highlight.
                 setTimeout(() => {
@@ -778,8 +779,9 @@
             bar.style.background = b.color;
             bar.style.color = light ? "#0B2545" : "#FFFFFF";
             bar.innerHTML = `<div class="vp-banner__in"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 11v5"></path><path d="M12 7.5h.01"></path></svg><p>${esc(b.text)}</p></div>`;
-            // Right under the top bar, above the company header (2026-12-17).
-            const header = document.querySelector(".vp-top, .vp-ap-top, .vp-terms-top");
+            // Company pages: under the company tabs, above the company name band.
+            // Other pages: right under the top bar (2026-12-17).
+            const header = document.querySelector(".vp-cotabs") || document.querySelector(".vp-top, .vp-ap-top, .vp-terms-top");
             if (header) { if (header.nextElementSibling !== bar) header.after(bar); }
             else if (document.body.firstElementChild !== bar) {
                 // No header (sign-in pages): very top, under the staff preview bar if there is one.
