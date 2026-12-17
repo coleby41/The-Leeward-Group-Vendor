@@ -433,7 +433,7 @@
     ];
     const NAV_PARENT = { invite: "invites", project: "projects", invoices: "projects", po: "projects", profile: "company" };
     // Pages that belong to the person, not to one company: no company header.
-    const ACCOUNT_PAGES = new Set(["dashboard", "account", "addcompany"]);
+    const ACCOUNT_PAGES = new Set(["dashboard", "account", "addcompany"]);  // only when they have 2+ companies
     const MENU_ICONS = {
         company: '<path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"></path>',
         team: '<circle cx="9" cy="8" r="3"></circle><path d="M3 20c0-3 3-5 6-5s6 2 6 5M17 11a3 3 0 1 0-1-5.8M21 20c0-2.2-1.6-4-4-4.6"></path>',
@@ -447,6 +447,12 @@
     // 2026-12-17: the account menu belongs to the person (My Dashboard, Add
     // another company, Help, language, sign out). On phones it also carries
     // the company's profile and team, since there's no company tab row there.
+    // One company only (2026-12-17): no My Dashboard, no switching — the
+    // portal looks like it did before. It all comes back with a second company.
+    function hasManyCompanies() {
+        return (me?.memberships || []).filter(m => m.status === "active" && m.company_id != null).length > 1;
+    }
+
     // "Your companies" (2026-12-17): switch between companies from any page.
     // The one you're in has a check; pending applications can't be opened yet.
     function companyList(currentId) {
@@ -464,10 +470,9 @@
 
     function accountMenu(user, email, withCompany, currentId, withLang) {
         const item = (href, icon, label, sub) => `<a href="${href}" role="menuitem"><span class="vp-menu__icon">${svgIcon(MENU_ICONS[icon])}</span><span><span data-i18n="${label}"></span><small data-i18n="${sub}"></small></span></a>`;
+        const many = hasManyCompanies();
         return `<div class="vp-menu__who"><strong>${esc(user)}</strong><span>${esc(email)}</span></div>
-            ${companyList(currentId)}
-            <div class="vp-menu__sep"></div>
-            ${item("dashboard.html", "dash", "menu.dashboard", "menu.dashboardSub")}
+            ${many ? `${companyList(currentId)}<div class="vp-menu__sep"></div>${item("dashboard.html", "dash", "menu.dashboard", "menu.dashboardSub")}` : ""}
             ${withCompany ? item("profile.html", "company", "menu.company", "menu.companySub") : ""}
             ${withCompany ? item("profile.html#team", "team", "menu.team", "menu.teamSub") : ""}
             ${isPreview() ? "" : item("add-company.html", "add", "menu.addCompany", "menu.addCompanySub")}
@@ -491,7 +496,9 @@
     function renderShell(active) {
         active = NAV_PARENT[active] || active;
         if (active === "company" && /team/.test(location.hash)) active = "team";
-        const accountLevel = ACCOUNT_PAGES.has(active) || !me?.company;
+        const many = hasManyCompanies();
+        // With one company, Help / Add company still show that company's strip.
+        const accountLevel = (ACCOUNT_PAGES.has(active) && many) || !me?.company;
         const email = me?.user?.email || "";
         const isHolder = me?.user?.role === "holder";
         const company = me?.company ? (me.company.friendly_name || me.company.name) : "";
@@ -504,13 +511,12 @@
         header.className = "vp-top";
         header.innerHTML = `
             <div class="vp-top__inner">
-                <a class="vp-brand" href="dashboard.html">
+                <a class="vp-brand" href="${many ? "dashboard.html" : "home.html"}">
                     <img src="${LOGO}" alt="" width="40" height="35">
                     <span class="vp-brand__text"><span class="vp-brand__name">The Leeward Group</span><span class="vp-brand__sub" data-i18n="brand.sub"></span></span>
                 </a>
                 <span class="vp-top__fill"></span>
                 <div class="vp-top__right">
-                    <a class="vp-top__link ${active === "account" ? "is-active" : ""}" href="help.html" data-i18n="menu.help"></a>
                     ${langSwitch()}
                     <details class="vp-account">
                         <summary aria-label="${esc(user || "Account")}">
@@ -536,13 +542,13 @@
             coband.innerHTML = `
                 <div class="vp-costrip">
                     <div class="vp-costrip__in">
-                        <a class="vp-costrip__back" href="dashboard.html">← <span data-i18n="co.back"></span></a>
-                        <span class="vp-costrip__sep" aria-hidden="true"></span>
-                        <details class="vp-costrip__co">
+                        ${many ? `<a class="vp-costrip__back" href="dashboard.html">← <span data-i18n="co.back"></span></a>
+                        <span class="vp-costrip__sep" aria-hidden="true"></span>` : ""}
+                        <details class="vp-costrip__co ${many ? "" : "is-single"}">
                             <summary>
                                 <span class="vp-costrip__name">${esc(company)}</span>
                                 <span class="vp-costrip__role" data-i18n="${isHolder ? "team.holder" : "co.memberRole"}"></span>
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#A9D8F2" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+                                ${many ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#A9D8F2" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>' : ""}
                             </summary>
                             <div class="vp-account__menu vp-menu vp-costrip__menu" role="menu">
                                 ${companyList(currentId)}
@@ -558,6 +564,8 @@
                     </div>
                 </div>`;
             const coMenu = coband.querySelector(".vp-costrip__co");
+            // One company: the name is just a label, nothing to switch to.
+            if (!many) coMenu.querySelector("summary").addEventListener("click", e => e.preventDefault());
             document.addEventListener("click", e => { if (coMenu.open && !coMenu.contains(e.target)) coMenu.open = false; });
             document.addEventListener("keydown", e => { if (e.key === "Escape") coMenu.open = false; });
             coband.querySelectorAll('.vp-costrip__tabs a[href^="profile.html"]').forEach(a => a.addEventListener("click", () => {
@@ -745,7 +753,7 @@
         footer.innerHTML = `
             <div class="vp-footer__inner">
                 <div class="vp-footer__brand"><img src="${LOGO}" alt="" width="32" height="28"><span>The Leeward Group</span></div>
-                <nav aria-label="Footer">${FOOTER_LINKS[signedIn ? "signedIn" : "public"].map(([href, key]) =>
+                <nav aria-label="Footer">${FOOTER_LINKS[signedIn ? "signedIn" : "public"].filter(([href]) => href !== "dashboard.html" || hasManyCompanies()).map(([href, key]) =>
                     `<a href="${href}" data-i18n="${key}"${href === here ? ' aria-current="page"' : ""}></a>`).join("")}</nav>
                 <span class="vp-footer__copy">© ${new Date().getFullYear()} The Leeward Group · Wilmington, NC</span>
             </div>`;
@@ -841,6 +849,6 @@
         peek, swr, same, seed,
         get me() { return me; },
         fmtDateTime, fmtShort, fmtDay, fmtMoney, daysLeft, daysLeftText,
-        store, projectTodo, waitingOnLeeward, isPreview, openCompany,
+        store, projectTodo, waitingOnLeeward, isPreview, openCompany, hasManyCompanies,
     };
 })();

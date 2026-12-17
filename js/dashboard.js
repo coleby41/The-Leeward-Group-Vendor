@@ -16,6 +16,8 @@
     const req = VP.swr("dashboard");
     const me = await VP.requireMe({ allowPending: true });
     if (me.error) { $("widgets").innerHTML = `<p class="auth-message error">${esc(VP.errText(me.error))}</p>`; return; }
+    // One company only: no dashboard, straight to that company's Home (2026-12-17).
+    if (me.company && !VP.hasManyCompanies()) { location.replace("home.html"); return; }
     VP.renderShell("dashboard");
 
     const WIDGETS = ["companies", "actions", "invites", "pay", "projects"];

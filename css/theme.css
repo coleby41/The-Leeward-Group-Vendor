@@ -1435,3 +1435,7 @@ body.vp-shell .vp-coband-wrap ~ .main-content .vp-home-band { margin-top: -32px;
   .vp-costrip__name { font-size: 15px; }
   .vp-costrip__menu { position: fixed; left: 12px; right: 12px; top: auto; min-width: 0; }
 }
+/* One company: the strip's name is a plain label, not a menu. */
+.vp-costrip__co.is-single > summary { cursor: default; }
+.vp-costrip__co.is-single > summary:hover { background: none; }
+.vp-costrip__co.is-single .vp-costrip__menu { display: none; }
