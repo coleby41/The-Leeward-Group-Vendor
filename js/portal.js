@@ -462,7 +462,7 @@
                 : `<div class="vp-menu__co is-pending"><span><span data-i18n="menu.pendingName"></span><small data-i18n="menu.pendingCo"></small></span></div>`).join("")}`;
     }
 
-    function accountMenu(user, email, withCompany, currentId) {
+    function accountMenu(user, email, withCompany, currentId, withLang) {
         const item = (href, icon, label, sub) => `<a href="${href}" role="menuitem"><span class="vp-menu__icon">${svgIcon(MENU_ICONS[icon])}</span><span><span data-i18n="${label}"></span><small data-i18n="${sub}"></small></span></a>`;
         return `<div class="vp-menu__who"><strong>${esc(user)}</strong><span>${esc(email)}</span></div>
             ${companyList(currentId)}
@@ -472,7 +472,7 @@
             ${withCompany ? item("profile.html#team", "team", "menu.team", "menu.teamSub") : ""}
             ${isPreview() ? "" : item("add-company.html", "add", "menu.addCompany", "menu.addCompanySub")}
             ${item("help.html", "help", "menu.help", "menu.helpSub")}
-            <div class="vp-menu__lang"><span data-i18n="menu.language"></span>${langSwitch()}</div>
+            ${withLang ? `<div class="vp-menu__lang"><span data-i18n="menu.language"></span>${langSwitch()}</div>` : ""}
             <button type="button" class="vp-signout" role="menuitem"><span class="vp-menu__icon">${svgIcon(MENU_ICONS.out)}</span><span data-i18n="nav.signout"></span></button>`;
     }
     const WAVES_STRIP = `<svg class="vp-top__waves" aria-hidden="true" viewBox="0 0 1440 14" preserveAspectRatio="none">
@@ -518,7 +518,7 @@
                             <span class="vp-account__who"><span class="vp-account__name">${esc(user)} - ${accountLevel ? `<span class="vp-account__none" data-i18n="menu.noCompany"></span>` : `<span class="vp-account__co-inline">${esc(company)}</span>`}</span></span>
                             <svg class="vp-account__caret" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
                         </summary>
-                        <div class="vp-account__menu vp-menu" role="menu">${accountMenu(user, email, false, accountLevel ? null : me?.company?.id)}</div>
+                        <div class="vp-account__menu vp-menu" role="menu">${accountMenu(user, email, false, accountLevel ? null : me?.company?.id, false)}</div>
                     </details>
                 </div>
             </div>
@@ -570,7 +570,7 @@
         const sheet = document.createElement("div");
         sheet.className = "vp-sheet";
         sheet.hidden = true;
-        sheet.innerHTML = `<div class="vp-sheet__panel vp-menu" role="dialog" aria-modal="true" aria-label="Account"><span class="vp-sheet__grip" aria-hidden="true"></span>${accountMenu(user, email, !accountLevel, accountLevel ? null : me?.company?.id)}</div>`;
+        sheet.innerHTML = `<div class="vp-sheet__panel vp-menu" role="dialog" aria-modal="true" aria-label="Account"><span class="vp-sheet__grip" aria-hidden="true"></span>${accountMenu(user, email, !accountLevel, accountLevel ? null : me?.company?.id, true)}</div>`;
         const closeSheet = () => { sheet.hidden = true; document.body.classList.remove("vp-sheet-open"); };
         tabbar.querySelector("[data-open-sheet]").addEventListener("click", () => { sheet.hidden = false; document.body.classList.add("vp-sheet-open"); });
         sheet.addEventListener("click", e => { if (e.target === sheet) closeSheet(); });
