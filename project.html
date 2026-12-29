@@ -54,7 +54,7 @@
         <div class="vp-cols__main">
           <section class="vp-sec hidden" id="attnSec" aria-labelledby="attnH"><h2 id="attnH" data-i18n="ov.attention"></h2><div id="attnBody"></div></section>
           <section class="vp-sec" aria-labelledby="scopeH"><h2 id="scopeH" data-i18n="ov.scope"></h2><div id="scopesBody"></div></section>
-          <section class="vp-sec" aria-labelledby="nextH"><div class="vp-sec__head"><h2 id="nextH" data-i18n="ov.next"></h2><button type="button" class="vp-linkbtn" data-goto="schedule" data-i18n="ov.fullSchedule"></button></div><div id="nextBody"></div></section>
+          <section class="vp-sec" id="nextSec" aria-labelledby="nextH"><div class="vp-sec__head"><h2 id="nextH" data-i18n="ov.next"></h2><button type="button" class="vp-linkbtn" data-goto="schedule" data-i18n="ov.fullSchedule"></button></div><div id="nextBody"></div></section>
         </div>
         <div class="vp-cols__side">
           <section class="vp-sec" aria-labelledby="notesH"><h2 id="notesH" data-i18n="ov.notes"></h2><div id="notesBody"></div></section>
@@ -66,12 +66,14 @@
 
     <section class="vp-tabpanel hidden" id="panel-billing" role="tabpanel" aria-labelledby="tab-billing">
       <div id="billingBody"></div>
+      <!-- Billing without a PO: only for vendors Leeward turned it on for. js/project-invoice.js -->
+      <section class="vp-sec hidden" id="invSec" aria-labelledby="invH"></section>
     </section>
 
     <section class="vp-tabpanel hidden" id="panel-files" role="tabpanel" aria-labelledby="tab-files">
       <!-- Files The Leeward Group shared with this vendor (2026-12-08). js/project-files-shared.js -->
       <section class="vp-sec" id="sharedFilesCard" aria-labelledby="sfH"><div class="vp-sec__head"><h2 id="sfH" data-i18n="files.shared"></h2><span id="sharedFilesNew"></span></div><div id="sharedFilesBody"></div></section>
-      <section class="vp-sec" aria-labelledby="docsH"><h2 id="docsH" data-i18n="files.paperwork"></h2><div id="docsBody"></div></section>
+      <section class="vp-sec" id="docsSec" aria-labelledby="docsH"><div class="vp-sec__head"><h2 id="docsH" data-i18n="files.paperwork"></h2><a class="vp-linkbtn" href="coi.html" data-i18n="files.manageCoi"></a></div><p class="auth-inline-copy" style="margin:0 0 6px" data-i18n="files.paperworkSub"></p><div id="docsBody"></div></section>
     </section>
 
     <section class="vp-tabpanel hidden" id="panel-schedule" role="tabpanel" aria-labelledby="tab-schedule">
@@ -79,7 +81,10 @@
     </section>
   </div>
 </main>
+<script src="js/coi-dates.js"></script>
+<script src="js/coi-status.js"></script>
 <script src="js/project.js"></script>
+<script src="js/project-invoice.js"></script>
 <script src="js/project-files-shared.js"></script>
 </body>
 </html>

@@ -55,7 +55,7 @@
         "ap.mobile": "Mobile phone",
         "ap.mobileHelp": "For urgent project updates.",
         "ap.office": "Office phone / ext.",
-        "ap.attestAuth": "I'm authorized to act for this company, including signing contracts and submitting paperwork on its behalf.",
+        "ap.attestAuth": "I'm authorized to act for this company, including signing contracts and submitting documentation on its behalf.",
         "ap.attestTrue": "The information in this request is accurate and complete.",
         "ap.termsHtml": "Next you'll read and accept the <a href=\"terms.html\">Terms of Use</a>. Your request is sent once you accept.",
         "ap.next": "Next: Account holder application",

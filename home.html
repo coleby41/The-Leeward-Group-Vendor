@@ -21,12 +21,16 @@
 <script src="js/i18n-help.js"></script>
 <script src="js/portal.js"></script>
 <script src="js/project-card.js"></script>
+<script src="js/coi-status.js"></script>
+<script src="js/notifications.js"></script>
+<script src="js/setup.js"></script>
 </head>
 <body>
 <main class="main-content">
   <!-- Home (2026-12-08): the vendor's overview. Welcome band with totals,
        action items from every project and invite, project cards with
-       billing progress, open invites, payments, company and help.
+       billing progress, notifications, company and help. Payment totals
+       were removed 2026-12-29; billing is inside each project.
        Mockup: "Vendor Projects & Shared Files" canvas, Vendor Home. -->
   <section class="vp-home-band">
     <div>
@@ -35,8 +39,7 @@
     </div>
     <div class="vp-home-stats">
       <div class="vp-glass"><p class="vp-glass__label" data-i18n="home2.activeProjects"></p><p class="vp-glass__value" id="statProjects">–</p></div>
-      <div class="vp-glass"><p class="vp-glass__label" data-i18n="home2.openInvites"></p><p class="vp-glass__value" id="statInvites">–</p></div>
-      <div class="vp-glass"><p class="vp-glass__label" data-i18n="home2.paidYear"></p><p class="vp-glass__value" id="statPaid">–</p></div>
+      <div class="vp-glass" id="statInvitesBox"><p class="vp-glass__label" data-i18n="home2.openInvites"></p><p class="vp-glass__value" id="statInvites">–</p></div>
     </div>
   </section>
 
@@ -53,21 +56,16 @@
       </section>
 
       <section class="vp-card" aria-labelledby="invTitle">
-        <div class="vp-card__head"><h2 id="invTitle" data-i18n="home2.openInvites"></h2><a href="invites.html"><span data-i18n="home2.allInvites"></span> ›</a></div>
-        <div id="invitesBody"><p class="auth-inline-copy" data-i18n="loading"></p></div>
+        <div class="vp-card__head"><h2 id="invTitle"><span data-i18n="note.title"></span> <span class="vp-tag hidden" id="notesNew"></span></h2><a href="notifications.html"><span data-i18n="note.all"></span> ›</a></div>
+        <div id="notesBody"><p class="auth-inline-copy" data-i18n="loading"></p></div>
       </section>
     </div>
 
     <aside class="vp-home__side">
-      <section class="vp-card" aria-labelledby="payTitle">
-        <h2 id="payTitle" data-i18n="home2.payments"></h2>
-        <div id="paymentsBody"><p class="auth-inline-copy" data-i18n="loading"></p></div>
-        <a class="vp-card__more" href="invoices.html"><span data-i18n="home2.allBilling"></span> ›</a>
-      </section>
-      <section class="vp-card" aria-labelledby="coTitle">
+      <section class="vp-card" id="companyCard" aria-labelledby="coTitle">
         <h2 id="coTitle" data-i18n="home2.company"></h2>
         <div id="companyBody"><p class="auth-inline-copy" data-i18n="loading"></p></div>
-        <a class="vp-card__more" href="profile.html"><span data-i18n="home2.profile"></span> ›</a>
+        <div class="vp-card__links"><a class="vp-card__more" href="profile.html"><span data-i18n="home2.profile"></span> ›</a><a class="vp-card__more" href="coi.html"><span data-i18n="co.coiLink"></span> ›</a></div>
       </section>
       <section class="vp-card" aria-labelledby="helpTitle">
         <h2 id="helpTitle" data-i18n="home2.helpTitle"></h2>

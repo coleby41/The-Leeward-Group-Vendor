@@ -44,7 +44,7 @@
         let w9 = false;
         (c.projects || []).forEach(p => {
             if (!p.locked) return;
-            const d = VP.projectTodo(p);
+            const d = VP.myTodo(p, c.access);
             const href = `project.html?id=${encodeURIComponent(p.id)}`;
             if (d.proposal) add(t("home.kindContract"), t("home.proposalNeeded"), p.name, href);
             if (d.sign) add(t("home.kindContract"), t("home.signContract"), p.name, href);
@@ -74,7 +74,7 @@
                 if (c.status !== "active") return row({ title: c.name || t("w.pending"), sub: t("w.pendingSub"), pill: t("w.pending"), pillKind: "muted", disabled: true });
                 const n = actionsFor(c).length;
                 const projects = (c.projects || []).length;
-                const sub = c.role === "holder" ? (projects === 1 ? t("w.holderSubOne") : t("w.holderSub", { n: projects })) : t("w.memberSub");
+                const sub = c.role === "holder" ? (projects === 1 ? t("w.holderSubOne") : t("w.holderSub", { n: projects })) : VP.roleName(c.access);
                 return row({ companyId: c.company_id, href: "home.html", title: c.name, sub,
                     pill: n ? (n === 1 ? t("w.oneToDo") : t("w.toDo", { n })) : t("w.nothing"), pillKind: n ? "warn" : "muted" });
             }).join("") || empty("w.noProjects");
@@ -83,7 +83,7 @@
             const list = active().flatMap(actionsFor);
             return list.map(a => row({
                 companyId: a.company.company_id, href: a.href, tag: [tagOf(a.company), a.kind].filter(Boolean).join(" · "),
-                title: a.title, sub: a.sub, pill: a.company.role === "holder" ? "" : t("w.viewOnly"), pillKind: "muted",
+                title: a.title, sub: a.sub, pill: "",
             })).join("") || empty("w.noActions");
         },
         invites() {
@@ -103,7 +103,7 @@
                 const count = c.pos.filter(po => Number(po.waiting) > 0).length;
                 return { c, waiting, count };
             }).filter(x => x.waiting > 0);
-            return list.map(({ c, waiting, count }) => row({ companyId: c.company_id, href: "invoices.html", title: c.name,
+            return list.map(({ c, waiting, count }) => row({ companyId: c.company_id, href: "projects.html", title: c.name,
                 sub: count === 1 ? t("w.payCountOne") : t("w.payCount", { n: count }), amount: money(waiting) })).join("") || empty("w.noPay");
         },
         projects() {
@@ -123,7 +123,7 @@
         $("dashDate").textContent = new Date().toLocaleDateString(VP.lang === "es" ? "es-US" : "en-US", { timeZone: "America/New_York", weekday: "long", month: "long", day: "numeric" });
         $("dashTitle").textContent = first ? t("dash.welcome", { name: first }) : t("dash.welcomeNoName");
         if (!state.companies) { $("dashSub").innerHTML = "&nbsp;"; return; }
-        const n = active().filter(c => c.role === "holder").flatMap(actionsFor).length;
+        const n = active().flatMap(actionsFor).length;
         const key = n === 0 ? null : many() ? (n === 1 ? "dash.subOneHtml" : "dash.subHtml") : (n === 1 ? "dash.subOneCoHtml" : "dash.subCoHtml");
         $("dashSub").innerHTML = key ? VP.tHtml(key, { n }) : esc(t("dash.subNone"));
     }

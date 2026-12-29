@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en" data-title="title.team">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
+<title>Vendor Portal – Team Logins</title>
+<link rel="icon" type="image/png" href="assets/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/portal.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/theme.css">
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/i18n-po.js"></script>
+<script src="js/i18n-help.js"></script>
+<script src="js/portal.js"></script>
+<script src="js/setup.js"></script>
+</head>
+<body>
+<main class="main-content">
+  <!-- Team logins (2026-12-29): its own page, moved off Company profile with
+       "My info". js/team.js -->
+  <div class="vp-page-head">
+    <div>
+      <h1 data-i18n="teamp.title"></h1>
+      <p data-i18n="teamp.intro"></p>
+    </div>
+  </div>
+  <p class="auth-message error hidden" id="pageError" role="alert"></p>
+  <div class="bid-review-grid hidden" id="teamGrid">
+    <div class="card" style="align-self: start">
+      <div class="card-header"><h2 class="card-title" data-i18n="team.title"></h2><span class="vp-section__meta" id="teamCount"></span></div>
+      <div id="teamBody"></div>
+    </div>
+    <div class="card" style="align-self: start">
+      <div class="card-header"><h2 class="card-title" data-i18n="profile.me"></h2></div>
+      <form class="auth-form" id="meForm" novalidate></form>
+    </div>
+  </div>
+</main>
+<script src="js/team.js"></script>
+</body>
+</html>

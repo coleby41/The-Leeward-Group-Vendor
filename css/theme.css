@@ -1482,3 +1482,90 @@ body.vp-shell .vp-coband-wrap ~ .main-content .vp-home-band { margin-top: -32px;
 .vp-pending-note p + p { margin-top: 6px; }
 .vp-pending-note svg { flex: 0 0 auto; }
 .vp-dash-band + .vp-pending-note { margin-top: 24px; }
+
+/* ---------- COI dashboard, Team logins page, Home company card (2026-12-29) ---------- */
+.vp-coi-page { display: flex; flex-direction: column; gap: 36px; }
+.vp-coi-page > .auth-message { margin: 0; }
+.vp-coi { display: grid; grid-template-columns: minmax(0, 1fr) 140px 430px; align-items: center; gap: 8px 20px; padding: 16px 0; }
+.vp-coi .vp-row__text a { color: inherit; text-decoration: none; }
+.vp-coi .vp-row__text a:hover { color: var(--accent); text-decoration: underline; }
+.vp-coi:hover > span:first-child { text-decoration: none; }
+.vp-coi__act { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px 18px; }
+.vp-coi__act .auth-button { width: auto; margin: 0; }
+a.vp-linkbtn { display: inline-flex; align-items: center; text-decoration: none; }
+
+.vp-card__links { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.vp-co-name { margin: 0 0 10px; display: flex; flex-direction: column; gap: 2px; font-size: 15px; }
+.vp-co-name small { font-size: 13px; color: var(--text-soft); }
+.vp-co-why { margin: 0 0 11px; font-size: 13px; line-height: 1.5; color: var(--danger); }
+.vp-kv a { color: var(--accent); font-weight: 600; text-decoration: none; }
+.vp-kv a:hover { text-decoration: underline; }
+.vp-kv > span:first-child { flex: 0 0 auto; }
+.vp-kv > span.is-ok { color: #17663E; }
+.vp-kv > span.is-warn { color: #9A4508; }
+#teamBody > .popup-buttons { margin: 14px 0 12px; }
+
+.vp-tm { padding: 14px 0; border-top: 1px solid #E6EAEE; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 20px; }
+.vp-tm:first-child { border-top: 0; padding-top: 4px; }
+.vp-tm__who { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 260px; }
+.vp-tm__who > span { font-size: 13px; color: var(--text-soft); overflow-wrap: anywhere; }
+.vp-tm__who a { color: inherit; }
+.vp-tm__act { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.vp-tm .vp-linkbtn.is-danger { color: var(--danger); }
+.vp-tm .vp-doc-form { flex: 1 1 100%; margin: 0; }
+@media (max-width: 820px) {
+  .vp-coi { grid-template-columns: minmax(0, 1fr); }
+  .vp-coi__act { justify-content: flex-start; }
+  .vp-coi-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) { .vp-home-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------- roles, setup, four coverages, notifications, invoice form (2026-12-29) ---------- */
+.vp-check { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; font-size: 15px; font-weight: 600; cursor: pointer; }
+.vp-check input { width: 18px; height: 18px; margin: 2px 0 0; flex: 0 0 auto; }
+.vp-check small { display: block; font-size: 13px; font-weight: 400; color: var(--text-soft); }
+
+.vp-coi-popup { width: min(94vw, 560px); max-height: calc(100vh - 48px); overflow-y: auto; }
+.vp-cd { display: flex; flex-direction: column; gap: 10px; }
+.vp-cd__row { margin: 0; padding: 10px 0 0; border: 0; border-top: 1px solid #E6EAEE; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; }
+.vp-cd__row legend { float: left; grid-column: 1 / -1; width: 100%; padding: 0; font-size: 14px; font-weight: 700; }
+.vp-cd__all, .vp-cd.is-same .vp-cd__one { display: none; }
+.vp-cd.is-same .vp-cd__all { display: inline; }
+.vp-cd.is-same .vp-cd__row:not([data-line="gl"]) { display: none; }
+
+.vp-coi__lines { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 13px; color: var(--text-soft); }
+.vp-coi__lines strong { color: var(--text); font-weight: 600; }
+.vp-coi__lines .is-ok { color: #17663E; }
+.vp-coi__lines .is-warn { color: #9A4508; }
+.vp-coi__lines .is-bad { color: var(--danger); }
+
+.vp-setup { width: min(94vw, 640px); max-height: calc(100vh - 48px); overflow-y: auto; }
+.vp-setup__roles { margin: 6px 0 18px; }
+.vp-setup__roles .vp-row { flex-wrap: nowrap; }
+.vp-setup__roles .vp-row__right { white-space: normal; text-align: right; font-size: 14px; }
+.vp-setup__h { margin: 0 0 6px; font-size: 16px; }
+.vp-setup__person { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; padding: 10px 0; border-top: 1px solid #E6EAEE; }
+.vp-setup__person > span { display: flex; flex-direction: column; min-width: 0; }
+.vp-setup__person small { font-size: 13px; color: var(--text-soft); overflow-wrap: anywhere; }
+.vp-setup__person select { width: auto; min-width: 180px; min-height: 40px; margin: 0; padding: 0 10px; border: 1px solid #C5CDD6; border-radius: 6px; background: #FFFFFF; color: var(--text); font: inherit; font-size: 15px; }
+@media (min-width: 821px) and (max-width: 1100px) { .vp-coi { grid-template-columns: minmax(0, 1fr) 140px; } .vp-coi__act { grid-column: 1 / -1; justify-content: flex-start; } }
+.vp-setup .popup-buttons { margin-top: 18px; }
+
+.vp-tm__all { margin-top: 6px; padding-top: 14px; border-top: 1px solid #E6EAEE; }
+.vp-tm__roles { margin-top: 16px; padding-top: 14px; border-top: 1px solid #E6EAEE; }
+.vp-tm__roles h3 { margin: 0 0 6px; font-size: 15px; }
+.vp-tm__roles p { margin: 0 0 4px; font-size: 13px; line-height: 1.5; color: var(--text-soft); }
+.vp-tm__roles strong { color: var(--text); }
+
+.vp-dot { display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--accent); vertical-align: middle; }
+.vp-noterow:not(.is-unread) .vp-row__text strong { font-weight: 600; }
+#notesPage .vp-noterow:first-child { border-top: 0; }
+.vp-noaccess { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin: 24px 0; }
+.vp-noaccess .auth-button { width: auto; text-decoration: none; }
+
+#panel-billing > .vp-sec { margin-top: 36px; }
+.vp-inv { max-width: 760px; }
+.vp-inv__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.vp-inv .auth-button { width: auto; align-self: flex-start; }
+.vp-inv__h { margin: 28px 0 4px; font-size: 16px; }
+@media (max-width: 640px) { .vp-inv__grid { grid-template-columns: minmax(0, 1fr); } .vp-inv .auth-button { width: 100%; } }

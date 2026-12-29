@@ -1,7 +1,7 @@
 /* Vendor Home (2026-12-08) — the overview of everything for this vendor.
    Welcome band with totals, action items from every invite, project and
-   purchase order, project cards with billing progress, open invites,
-   payments, company status and a way into the Help Center.
+   purchase order, project cards with billing progress, notifications
+   (2026-12-29), company status and a way into the Help Center.
    Data: vendor-api invites, projects, profile and pos, all asked for at
    once; each shows its remembered copy first and swaps in the fresh one. */
 (async function () {
@@ -13,18 +13,20 @@
     const data = await VP.requireMe();
     if (data.error) { $("projectsBody").innerHTML = `<p class="auth-message error">${esc(VP.errText(data.error))}</p>`; return; }
     VP.renderShell("home");
+    // Each role sees only its own cards (2026-12-29).
+    const bids = VP.can("bidding"), company = VP.can("company");
+    $("statInvitesBox").classList.toggle("hidden", !bids);
+    $("companyCard").classList.toggle("hidden", !company);
 
-    const state = { invites: null, projects: null, profile: null, pos: null };
-    const pick = { invites: r => r.invites, projects: r => r.projects, profile: r => r, pos: r => r.pos };
+    const state = { invites: bids ? null : [], projects: null, profile: null, pos: null };
+    const pick = { invites: r => r.invites, projects: r => r, profile: r => r, pos: r => r.pos };
 
     const needsAnswer = inv => inv.open && (inv.status === "sent" || inv.status === "viewed");
     const isOpen = inv => inv.open && inv.status !== "awarded" && inv.status !== "not_selected" && inv.status !== "not_bidding";
     const inviteLink = inv => `invite.html?id=${encodeURIComponent(inv.id)}`;
     const projectLink = id => `project.html?id=${encodeURIComponent(id)}`;
     const poLink = (po, hash) => `po.html?id=${encodeURIComponent(po.id)}${hash || ""}`;
-    const money = n => (Number(n) || 0).toLocaleString("en-US", { style: "currency", currency: "USD" });
     const posFor = projectId => (state.pos || []).filter(p => p.project_id === projectId);
-    const hasTotals = () => Array.isArray(state.pos) && state.pos.every(p => "paid" in p);
 
     /* ---------- action items ---------- */
     function item(kind, title, sub, btn, href) {
@@ -50,9 +52,9 @@
                 t("home.due", { when: VP.fmtDateTime(inv.due_at) }), t("home.openInvite"), inviteLink(inv)));
         });
         let w9Needed = false;
-        (state.projects || []).forEach(p => {
+        state.projects.projects.forEach(p => {
             if (!p.locked) return;
-            const d = VP.projectTodo(p);
+            const d = VP.myTodo(p);
             if (d.proposal) list.push(item(`${t("home.kindContract")} · ${p.name}`, t("home.proposalNeeded"), "", t("proposal.upload"), projectLink(p.id)));
             if (d.sign) list.push(item(`${t("home.kindContract")} · ${p.name}`, t("home.signContract"), "", t("home.signBtn"), projectLink(p.id)));
             if (d.coi) list.push(item(`${t("home.kindInsurance")} · ${p.name}`, t("home.coiNeeded"), "", t("project.coiUpload"), projectLink(p.id)));
@@ -69,62 +71,52 @@
         $("homeSub").innerHTML = count == null ? "&nbsp;"
             : count === 0 ? esc(t("home.allClear"))
             : VP.tHtml(count === 1 ? "home.itemsOneHtml" : "home.itemsHtml", { n: count });
-        $("statProjects").textContent = state.projects ? String(state.projects.length) : "–";
+        $("statProjects").textContent = state.projects ? String(state.projects.projects.length) : "–";
         $("statInvites").textContent = state.invites ? String(state.invites.filter(isOpen).length) : "–";
-        $("statPaid").textContent = hasTotals() ? money(state.pos.reduce((s, po) => s + po.paid_this_year, 0)) : "–";
     }
 
     function renderProjects() {
         if (!state.projects) return;
         // Same card as the Projects page and the staff portal (js/project-card.js).
-        const list = [...state.projects].sort((a, b) => VP.projectOrder(a, posFor(a.id)) - VP.projectOrder(b, posFor(b.id))).slice(0, 4);
+        const list = [...state.projects.projects].sort((a, b) => VP.projectOrder(a, posFor(a.id)) - VP.projectOrder(b, posFor(b.id))).slice(0, 4);
         $("projectsBody").innerHTML = list.length
-            ? `<div class="vp-home-projs">${list.map(p => VP.projectCard(p, posFor(p.id))).join("")}</div>`
+            ? `<div class="vp-home-projs">${list.map(p => VP.projectCard(p, posFor(p.id), state.projects)).join("")}</div>`
             : `<div class="vp-card"><p class="vp-card__text">${esc(t("home2.noProjects"))}</p></div>`;
     }
 
-    function renderInvites() {
-        if (!state.invites) return;
-        const open = state.invites.filter(isOpen).sort((a, b) => new Date(a.due_at) - new Date(b.due_at)).slice(0, 5);
-        $("invitesBody").innerHTML = open.length ? open.map(inv => {
-            const days = VP.daysLeft(inv.due_at);
-            const right = needsAnswer(inv)
-                ? `<span class="vp-row__right ${days != null && days <= 3 ? "is-urgent" : "is-warn"}">${esc(VP.daysLeftText(inv.due_at))}</span>`
-                : `<span class="vp-row__right">${esc(t("home2.bidding", { date: VP.fmtDay(inv.due_at, false) }))}</span>`;
-            return `<a class="vp-row" href="${inviteLink(inv)}"><span><strong>${esc(inv.project_name)}</strong> · ${esc(inv.package_name)}</span>${right}</a>`;
-        }).join("") : `<p class="vp-card__text">${esc(t("home2.noInvites"))}</p>`;
+    // Notifications (js/notifications.js): the newest 4, and See all.
+    function renderNotes() {
+        if (!state.invites || !state.projects) return;
+        const list = VP.notifications(state);
+        const unread = list.filter(n => n.unread).length;
+        $("notesNew").textContent = unread ? t("note.unread", { n: unread }) : "";
+        $("notesNew").classList.toggle("hidden", !unread);
+        $("notesBody").innerHTML = list.length ? list.slice(0, 4).map(VP.noteRow).join("") : `<p class="vp-card__text">${esc(t("note.empty"))}</p>`;
     }
 
-    function renderPayments() {
-        if (!state.pos) return;
-        if (!hasTotals()) { $("paymentsBody").innerHTML = ""; return; } // older vendor-api
-        const last = state.pos.filter(po => po.last_paid && po.last_paid.at)
-            .map(po => ({ ...po.last_paid, project: po.project_name }))
-            .sort((a, b) => String(b.at).localeCompare(String(a.at)))[0];
-        const waiting = state.pos.reduce((s, po) => s + po.waiting, 0);
-        const held = state.pos.reduce((s, po) => s + po.retainage_held, 0);
-        const lastSub = last ? t(last.check_number ? "home2.lastPaidCheck" : "home2.lastPaidNoCheck", { check: last.check_number, project: last.project, n: last.number }) : "";
-        $("paymentsBody").innerHTML = `
-            <div class="vp-stat-row"><span>${esc(t("home2.lastPaid"))}</span><strong>${last ? `${esc(money(last.amount))} · ${esc(VP.fmtDay(last.at, false))}` : esc(t("home2.noPayments"))}</strong>${lastSub ? `<small>${esc(lastSub)}</small>` : ""}</div>
-            <div class="vp-stat-row"><span>${esc(t("home2.waiting"))}</span><strong>${esc(money(waiting))}</strong></div>
-            <div class="vp-stat-row"><span>${esc(t("home2.retainage"))}</span><strong>${esc(money(held))}</strong></div>`;
-    }
-
+    // Company card (2026-12-29): Compliant / Not Compliant (js/coi-status.js), and why.
     function renderCompany() {
         const p = state.profile;
-        if (!p) return;
+        if (!p || !state.projects || !company) return;
         const c = p.company;
+        const s = VP.compliance(p, state.projects);
         const w9 = c.w9.on_file ? ["ok", t("docs.onFile")] : c.w9.exempt ? ["muted", t("docs.exempt")] : ["warn", t("docs.missing")];
-        const today = new Date().toISOString().slice(0, 10);
-        const coi = c.coi.exempt ? ["muted", t("docs.exempt")]
-            : !c.coi.expires_on ? ["warn", t("home2.coiNone")]
-            : c.coi.expires_on < today ? ["warn", t("docs.expired", { date: VP.fmtDay(c.coi.expires_on) })]
-            : ["ok", t("home2.coiThrough", { date: VP.fmtDay(c.coi.expires_on) })];
-        const team = (p.team || []).length;
+        const team = p.team || [];
+        const holder = team.find(m => m.role === "holder");
+        const place = [c.street, [c.city, [c.state, c.zip].filter(Boolean).join(" ")].filter(Boolean).join(", ")].filter(Boolean);
+        const tags = (c.tags || []).map(x => x.name);
+        const trades = tags.slice(0, 3).join(", ") + (tags.length > 3 ? ` ${t("co.moreTrades", { n: tags.length - 3 })}` : "");
+        const why = s.reasons.slice(0, 3).concat(s.reasons.length > 3 ? [t("co.whyMore", { n: s.reasons.length - 3 })] : []);
+        const kv = (label, value, cls) => `<div class="vp-kv"><span>${esc(label)}</span><span class="${cls ? `is-${cls}` : ""}">${value}</span></div>`;
         $("companyBody").innerHTML = `
-            <div class="vp-kv"><span>${esc(t("docs.w9"))}</span><span class="is-${w9[0]}">${esc(w9[1])}</span></div>
-            <div class="vp-kv"><span>${esc(t("home2.coi"))}</span><span class="is-${coi[0]}">${esc(coi[1])}</span></div>
-            <div class="vp-kv"><span>${esc(t("home2.teamLogins"))}</span><span>${esc(team === 1 ? t("home2.person") : t("home2.people", { n: team }))}</span></div>`;
+            <p class="vp-co-name"><strong>${esc(c.friendly_name || c.legal_name)}</strong>${c.friendly_name && c.friendly_name !== c.legal_name ? `<small>${esc(c.legal_name)}</small>` : ""}</p>
+            ${kv(t("co.status"), `<span class="vp-tag vp-tag--${s.ok ? "ok" : "bad"}">${esc(t(s.ok ? "co.compliant" : "co.notCompliant"))}</span>`)}
+            ${why.length ? `<p class="vp-co-why">${why.map(esc).join("<br>")}</p>` : ""}
+            ${kv(t("docs.w9"), esc(w9[1]), w9[0])}
+            ${place.length ? kv(t("co.address"), place.map(esc).join("<br>")) : ""}
+            ${trades ? kv(t("co.trades"), esc(trades)) : ""}
+            ${holder ? kv(t("co.holder"), esc(holder.name || holder.email)) : ""}
+            ${kv(t("home2.teamLogins"), `<a href="team.html">${esc(team.length === 1 ? t("home2.person") : t("home2.people", { n: team.length }))}</a>`)}`;
     }
 
     function render() {
@@ -136,8 +128,7 @@
             $("actionsBody").innerHTML = list.join("");
         }
         renderProjects();
-        renderInvites();
-        renderPayments();
+        renderNotes();
         renderCompany();
     }
 
@@ -149,9 +140,9 @@
 
     const results = await Promise.all(Object.values(reqs).map(r => r.fresh));
     Object.keys(reqs).forEach((k, i) => { if (results[i] && results[i].ok) state[k] = pick[k](results[i]); });
-    if (!results[0].ok && !state.invites) $("invitesBody").innerHTML = `<p class="auth-message error">${esc(VP.errText(results[0].error))}</p>`;
+    if (bids && !results[0].ok && !state.invites) $("notesBody").innerHTML = `<p class="auth-message error">${esc(VP.errText(results[0].error))}</p>`;
     if (!results[1].ok && !state.projects) $("projectsBody").innerHTML = `<p class="auth-message error">${esc(VP.errText(results[1].error))}</p>`;
-    if (!results[3].ok && !state.pos) $("paymentsBody").innerHTML = "";
     if (state.invites) VP.refreshInviteBadge(state.invites);
     render();
+    if (data.setup_due && !VP.isPreview()) VP.openSetup();   // js/setup.js
 })();

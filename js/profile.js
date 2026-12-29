@@ -1,6 +1,9 @@
-/* Company Profile — company info, team logins, my info, W-9 / COI. */
+/* Company Profile — company info and W-9 / COI. Team logins and My info
+   moved to team.html (2026-12-29). */
 (async function () {
     "use strict";
+    // Old links and bookmarks to profile.html#team.
+    if (location.hash === "#team") { location.replace("team.html"); return; }
     const $ = id => document.getElementById(id);
     const { t, esc } = VP;
 
@@ -11,8 +14,6 @@
     VP.renderShell("company"); // company header, Company / Team tabs (2026-12-17)
 
     let prof = null;            // profile response
-    let addingTeammate = false;
-    let confirmRemove = null;   // vendor_users.id waiting for a second click
     let openDoc = null;         // 'w9' | 'coi' upload form showing
     const flashes = {};         // per-card one-time messages
 
@@ -86,124 +87,6 @@
         renderCompany();
     });
 
-    /* ---------- team ---------- */
-    function lastSignIn(iso) {
-        if (!iso) return t("team.never");
-        const d = new Date(iso);
-        if (d.toDateString() === new Date().toDateString()) return t("team.today");
-        return VP.fmtDay(iso, d.getFullYear() !== new Date().getFullYear());
-    }
-
-    function renderTeam(keep) {
-        const can = prof.is_holder;
-        $("teamBody").innerHTML = `
-            <div class="table-wrap">
-              <table class="dash-queue-table bid-tracker-table vp-team-table">
-                <thead><tr><th>${esc(t("team.name"))}</th><th>${esc(t("team.email"))}</th><th>${esc(t("team.last"))}</th><th></th></tr></thead>
-                <tbody>${prof.team.map(m => `<tr>
-                    <td><strong>${esc(m.name || m.email)}</strong>${m.role === "holder" ? `<span class="vp-team-pill">${esc(t("team.holder"))}</span>` : ""}
-                        <span class="bid-cell-sub">${esc([m.title, m.is_me ? t("team.you") : ""].filter(Boolean).join(" · "))}</span></td>
-                    <td style="word-break: break-all">${esc(m.email)}</td>
-                    <td>${esc(lastSignIn(m.last_sign_in_at))}</td>
-                    <td><div class="bid-row-actions">${can && !m.is_me && m.role !== "holder"
-                        ? `<button type="button" class="workbook-btn ${confirmRemove === m.id ? "workbook-btn--danger" : ""}" data-remove="${esc(m.id)}">${esc(t(confirmRemove === m.id ? "team.confirm" : "team.remove"))}</button>` : ""}</div></td>
-                </tr>`).join("")}</tbody>
-              </table>
-            </div>
-            <p class="auth-message hidden" id="teamMessage" role="alert"></p>
-            ${flashHtml("team")}
-            ${can ? (addingTeammate ? `
-            <form class="auth-form vp-doc-form" id="teamForm" novalidate>
-                <p class="company-form-section-title">${esc(t("team.addTitle"))}</p>
-                <div class="wizard-field-grid">
-                    <label class="auth-field">${esc(t("apply.name"))}<input type="text" name="name" maxlength="120" autocomplete="off"></label>
-                    <label class="auth-field">${esc(t("apply.jobTitle"))}<input type="text" name="title" maxlength="120" placeholder="${esc(t("apply.jobTitlePh"))}" autocomplete="off"></label>
-                </div>
-                <div class="wizard-field-grid">
-                    <label class="auth-field">${esc(t("apply.email"))}<input type="email" name="email" maxlength="200" autocomplete="off"></label>
-                    <label class="auth-field">${esc(t("apply.phone"))}<input type="tel" name="phone" maxlength="40" autocomplete="off"></label>
-                </div>
-                <div class="popup-buttons">
-                    <button type="button" class="auth-button auth-button--secondary" id="teamCancelBtn">${esc(t("cancel"))}</button>
-                    <button type="submit" class="auth-button" id="teamSendBtn">${esc(t("team.send"))}</button>
-                </div>
-            </form>` : `<div class="popup-buttons"><button type="button" class="auth-button auth-button--secondary" id="teamAddBtn">${esc(t("team.add"))}</button></div>`) : ""}
-            <p class="auth-inline-copy">${esc(t(can ? "team.note" : "profile.holderOnly", { name: holderName() }))}</p>`;
-        restore($("teamForm"), keep);
-    }
-
-    $("teamBody").addEventListener("click", async e => {
-        if (e.target.id === "teamAddBtn") { addingTeammate = true; renderTeam(); $("teamForm").elements.name.focus(); return; }
-        if (e.target.id === "teamCancelBtn") { addingTeammate = false; renderTeam(); return; }
-        const rm = e.target.closest("[data-remove]");
-        if (!rm) return;
-        const memberId = rm.dataset.remove;
-        if (confirmRemove !== memberId) { confirmRemove = memberId; renderTeam(); return; }
-        rm.disabled = true;
-        const member = prof.team.find(m => m.id === memberId);
-        const res = await VP.api("vendor-api", "team_remove", { id: memberId });
-        confirmRemove = null;
-        if (!res.ok) { renderTeam(); VP.setMessage($("teamMessage"), VP.errText(res.error), "error"); return; }
-        await load();
-        flashes.team = { text: t("team.removed", { name: member?.name || member?.email || "" }), type: "success" };
-        renderTeam();
-    });
-
-    $("teamBody").addEventListener("submit", async e => {
-        if (e.target.id !== "teamForm") return;
-        e.preventDefault();
-        const f = e.target;
-        const body = { name: f.elements.name.value.trim(), title: f.elements.title.value.trim(), email: f.elements.email.value.trim(), phone: f.elements.phone.value.trim() };
-        const missing = ["name", "email"].filter(k => !body[k]);
-        if (missing.length) { VP.markFields(f, missing); VP.setMessage($("teamMessage"), VP.errText("missing_fields"), "error"); return; }
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)) { VP.markFields(f, ["email"]); VP.setMessage($("teamMessage"), VP.errText("bad_email"), "error"); return; }
-        const btn = $("teamSendBtn");
-        btn.disabled = true; btn.textContent = t("team.sending");
-        const res = await VP.api("vendor-api", "team_add", body);
-        btn.disabled = false; btn.textContent = t("team.send");
-        if (!res.ok) { VP.markFields(f, res.fields || []); VP.setMessage($("teamMessage"), VP.errText(res.error), "error"); return; }
-        addingTeammate = false;
-        await load();
-        flashes.team = { text: t(res.emailed ? "team.added" : "team.addedNoEmail", { name: body.name }), type: "success" };
-        renderTeam();
-    });
-
-    /* ---------- my info ---------- */
-    function renderMe(keep) {
-        const u = VP.me.user;
-        $("meForm").innerHTML = `
-            <div class="wizard-field-grid">
-                <label class="auth-field">${esc(t("apply.name"))}<input type="text" name="name" maxlength="120" value="${esc(u.name || "")}"></label>
-                <label class="auth-field">${esc(t("apply.jobTitle"))}<input type="text" name="title" maxlength="120" value="${esc(u.title || "")}"></label>
-            </div>
-            <div class="wizard-field-grid">
-                <label class="auth-field">${esc(t("profile.myEmail"))}<input type="email" value="${esc(u.email)}" disabled class="vp-readonly"></label>
-                <label class="auth-field">${esc(t("apply.phone"))}<input type="tel" name="phone" maxlength="40" value="${esc(u.phone || "")}"></label>
-            </div>
-            <p class="auth-message hidden" id="meMessage" role="alert"></p>
-            ${flashHtml("me")}
-            <div class="popup-buttons"><button type="submit" class="auth-button" id="meSaveBtn">${esc(t("save"))}</button></div>`;
-        restore($("meForm"), keep);
-    }
-
-    $("meForm").addEventListener("submit", async e => {
-        e.preventDefault();
-        const f = e.target;
-        const body = { name: f.elements.name.value.trim(), title: f.elements.title.value.trim(), phone: f.elements.phone.value.trim() };
-        if (!body.name) { VP.markFields(f, ["name"]); VP.setMessage($("meMessage"), VP.errText("missing_fields"), "error"); return; }
-        const btn = $("meSaveBtn");
-        btn.disabled = true; btn.textContent = t("saving");
-        const res = await VP.api("vendor-api", "update_me", body);
-        btn.disabled = false; btn.textContent = t("save");
-        if (!res.ok) { VP.setMessage($("meMessage"), VP.errText(res.error), "error"); return; }
-        Object.assign(VP.me.user, body);
-        await load();
-        flashes.me = { text: t("saved"), type: "success" };
-        renderMe(); renderTeam();
-        const pill = document.querySelector(".header-user-pill span");
-        if (pill) pill.textContent = [body.name, me.company.friendly_name || me.company.name].filter(Boolean).join(" · ");
-    });
-
     /* ---------- documents ---------- */
     // The COI date is what counts; the PDF is only asked for when awarded.
     function coiChip(coi) {
@@ -246,6 +129,7 @@
                 <span class="company-card-label">${esc(t("docs.coiDateTitle"))}</span>
                 <div class="vp-doc-row">
                     ${coiChip(coi)}
+                    <a class="workbook-btn" href="coi.html" style="margin-left:auto;text-decoration:none">${esc(t("co.coiLink"))}</a>
                 </div>
             </div>
             <p class="auth-message hidden" id="docMessage" role="alert"></p>`;
@@ -329,20 +213,13 @@
 
     function renderAll(keepAll = {}) {
         renderCompany(keepAll.company);
-        renderTeam(keepAll.team);
-        renderMe(keepAll.me);
         renderDocs(keepAll.docs);
     }
 
     if (!(await load())) return;
     renderAll();
     $("profileGrid").classList.remove("hidden");
-    // "Team logins" in the account menu opens profile.html#team (2026-12-08).
-    const jumpToTeam = () => { if (location.hash === "#team") $("team").scrollIntoView({ block: "start" }); };
-    jumpToTeam();
-    window.addEventListener("hashchange", jumpToTeam);
-
-    const rerender = () => renderAll({ company: snapshot($("companyForm")), team: snapshot($("teamForm")), me: snapshot($("meForm")), docs: snapshot($("docForm")) });
+    const rerender = () => renderAll({ company: snapshot($("companyForm")), docs: snapshot($("docForm")) });
     document.addEventListener("vp:lang", rerender);
 
     // Showed the remembered copy: swap in the fresh one if anything changed

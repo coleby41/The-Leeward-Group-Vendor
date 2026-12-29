@@ -9,6 +9,9 @@
     const { t, esc } = VP;
     const id = new URLSearchParams(location.search).get("id");
     if (!id || !$("sharedFilesCard")) return;
+    // Plans, specs, permits: the account holder and Field (2026-12-29).
+    const me = await VP.requireMe();
+    if (me.error || !VP.can("field")) { $("sharedFilesCard").classList.add("hidden"); return; }
 
     const first = VP.swr("shared_files", { project_id: id });
     let data = first.cached;

@@ -55,6 +55,7 @@
         $("poBadge").className = "vp-hero-badge " + badge[1];
         $("poBadge").textContent = t(badge[0]);
         $("poName").textContent = p.status === "sov_sent" ? t("po.sovTitle") : p.po_number;
+        if (D.project) $("poBack").href = `project.html?id=${encodeURIComponent(D.project.id)}&tab=billing`; // billing is per project (2026-12-29)
         $("poSub").textContent = p.status === "sov_sent" ? t("po.sovIntro") : [D.project && D.project.name, p.title].filter(Boolean).join(" · ");
         $("poGlass").innerHTML = `
             <div class="vp-glass"><p class="vp-glass__label">${esc(t("po.poLabel"))}</p><p class="vp-glass__value">${esc(p.po_number)}</p></div>

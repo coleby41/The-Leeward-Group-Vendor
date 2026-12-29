@@ -1,6 +1,6 @@
 /* Bid invites (2026-11-10 redesign; 2026-12-08: the greeting, action
    items and company panel moved to Home — js/home.js).
-   Open invites as cards with a countdown, and past invites. Shows the
+   Open invites as cards with a countdown (past ones removed 2026-12-29). Shows the
    remembered copy first and swaps in the fresh one when it arrives. */
 (async function () {
     "use strict";
@@ -24,7 +24,6 @@
     const needsAnswer = inv => inv.open && (inv.status === "sent" || inv.status === "viewed");
     const isOpen = inv => inv.open && inv.status !== "awarded" && inv.status !== "not_selected";
     const link = inv => `invite.html?id=${encodeURIComponent(inv.id)}`;
-    const projectLink = id => `project.html?id=${encodeURIComponent(id)}`;
 
     function badge(inv) {
         switch (inv.status) {
@@ -45,7 +44,6 @@
         if (!state.invites) return;
 
         const open = state.invites.filter(isOpen).sort((a, b) => new Date(a.due_at) - new Date(b.due_at));
-        const past = state.invites.filter(i => !isOpen(i)).sort((a, b) => (b.coi_needed - a.coi_needed) || (new Date(b.due_at) - new Date(a.due_at)));
 
         $("openCount").textContent = t("home.openCount", { n: open.length });
         $("openBody").innerHTML = open.length ? open.map(inv => {
@@ -61,22 +59,6 @@
                 ${CHEVRON}
             </a>`;
         }).join("") : `<div class="vp-empty">${WAVES}<strong>${esc(t("home.emptyTitle"))}</strong><span>${esc(t("home.emptyBody"))}</span></div>`;
-
-        $("pastBody").innerHTML = past.length ? `
-            <div class="vp-table-card"><div class="table-wrap">
-              <table class="vp-invites-table">
-                <thead><tr><th scope="col">${esc(t("col.package"))}</th><th scope="col">${esc(t("col.project"))}</th><th scope="col">${esc(t("col.closed"))}</th><th scope="col">${esc(t("col.result"))}</th><th scope="col"><span class="hidden">${esc(t("col.action"))}</span></th></tr></thead>
-                <tbody>${past.map(inv => `<tr>
-                    <td><strong>${esc(inv.package_name)}</strong><span class="bid-cell-sub vp-project-sub">${esc(inv.project_name)}</span></td>
-                    <td>${esc(inv.project_name)}</td>
-                    <td>${esc(VP.fmtDay(inv.due_at, false))}</td>
-                    <td>${badge(inv)}</td>
-                    <td><div class="bid-row-actions">${inv.status === "awarded"
-                        ? `<a href="${projectLink(inv.project_id)}" class="auth-link" style="font-weight:700">${esc(t("home.openProject"))}</a>`
-                        : `<a href="${link(inv)}" class="auth-link" style="font-weight:700">${esc(t("btn.view"))}</a>`}</div></td>
-                </tr>`).join("")}</tbody>
-              </table>
-            </div></div>` : `<p class="auth-inline-copy">${esc(t("invites.emptyPast"))}</p>`;
     }
 
     document.addEventListener("vp:lang", render);
@@ -88,7 +70,6 @@
     const inv = await reqs.invites.fresh;
     if (!inv.ok && !state.invites) {
         $("openBody").innerHTML = `<p class="auth-message error">${esc(VP.errText(inv.error))}</p>`;
-        $("pastBody").innerHTML = "";
         return;
     }
     if (inv.ok) state.invites = inv.invites;

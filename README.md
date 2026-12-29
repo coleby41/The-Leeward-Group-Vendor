@@ -22,9 +22,12 @@ Those functions only ever return the signed-in vendor's own company's data, and 
 | `apply.html` | new vendors | New Vendor Portal Access Request (W-9 upload, SSN/FID, COI date) |
 | `faq.html` | everyone | Vendor FAQ |
 | `pending.html` | applied, not approved yet | Waiting-for-approval screen |
-| `invites.html` | approved vendors | My Invites (open + past) |
+| `invites.html` | approved vendors | My Invites (open only) |
+| `coi.html` | approved vendors | COI dashboard: coverage on every project, upload new and renewed COIs |
+| `notifications.html` | approved vendors | Everything Home's Notifications card shows the newest 4 of |
+| `team.html` | approved vendors | Team logins (account holder can change them) and My info |
 | `invite.html?id=` | approved vendors | Invite detail, plans download, Bidding / Not Bidding, submit bid |
-| `profile.html` | approved vendors | Company info, team logins (account holder only), my info, W-9 / COI |
+| `profile.html` | approved vendors | Company info (account holder only), W-9 / COI |
 
 Every page has the English / Español circle in the bottom right. The choice is saved on the vendor's login, so their emails come in that language too. All text is in `js/i18n.js`.
 

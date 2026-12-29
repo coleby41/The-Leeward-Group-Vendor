@@ -140,9 +140,11 @@
         const doneCount = done.filter(Boolean).length;
         const left = 3 - doneCount;
         // Highlight the first step the vendor can act on (none when waiting on Leeward).
-        const todo = VP.projectTodo(p);
         const waiting = VP.waitingOnLeeward(p);
-        const current = [todo.sign || todo.proposal, todo.w9, todo.coi].indexOf(true);
+        const mine = VP.myTodo(p);
+        const current = [mine.sign || mine.proposal, mine.w9, mine.coi].indexOf(true);
+        // Someone else at their company handles this step (2026-12-29).
+        const other = role => t("lock.otherRole", { role: VP.roleName(role) });
         // Leeward's review (2026-11-10): returned items carry a note; once
         // everything is in, the project waits on Leeward's approval.
         const review = p.review || { status: "open", returned: {} };
@@ -154,11 +156,11 @@
         //    (Contract Builder › Exhibit E, 2026-12-11): drop the PDF right here.
         const pr = p.proposal_request;
         const contractHelp = c.contract ? contractLine(k) : pr ? t("proposal.help") : (k.status === "to_sign" ? t("lock.fixContract") : t("lock.contractWaiting"));
-        const s1 = step(c.contract, current === 0, 1, t("lock.contract"), contractHelp, contractActions(k), ret("contract") + (pr ? proposalForm(pr) : ""));
+        const s1 = step(c.contract, current === 0, 1, t("lock.contract"), !c.contract && !waiting && !VP.can("bidding") ? other("bidding") : contractHelp, contractActions(k), ret("contract") + (pr && VP.can("bidding") ? proposalForm(pr) : ""));
 
         // 2. W-9
-        const s2 = step(c.w9, current === 1, 2, t("lock.w9"), t(c.w9 ? "lock.w9Done" : "lock.fixW9"),
-            c.w9 ? "" : `<a class="auth-button auth-button--sm" href="profile.html">${esc(t("lock.w9Btn"))}</a>`, ret("w9"));
+        const s2 = step(c.w9, current === 1, 2, t("lock.w9"), !c.w9 && !VP.can("company") ? other("company") : t(c.w9 ? "lock.w9Done" : "lock.fixW9"),
+            c.w9 || !VP.can("company") ? "" : `<a class="auth-button auth-button--sm" href="profile.html">${esc(t("lock.w9Btn"))}</a>`, ret("w9"));
 
         // 3. COI for this project
         let s3;
@@ -168,6 +170,8 @@
                 <button type="button" class="workbook-btn" data-view="${esc(coi.file.id)}">${esc(t("btn.view"))}</button>
                 <button type="button" class="workbook-btn workbook-btn--download" data-file="${esc(coi.file.id)}">${esc(t("btn.download"))}</button>` : "";
             s3 = step(true, false, 3, t("lock.coi"), help, actions);
+        } else if (!VP.can("company")) {
+            s3 = step(false, false, 3, t("lock.coi"), other("company"), "");
         } else {
             // No template yet → no upload form, just the notice.
             const upload = ret("coi") + templateBox(tpl) + (tpl ? `
@@ -196,7 +200,7 @@
                         <p class="vp-lockhead__eyebrow">${esc(p.name || "")}</p>
                         <h1>${esc(inReview ? t("lock.headReview") : waiting ? t("lock.headWaiting") : t(left === 1 ? "lock.headOne" : "lock.headMany", { n: left }))}</h1>
                         <p>${esc(t(inReview ? "lock.bodyReview" : waiting ? "lock.bodyWaiting" : "lock.body"))}</p>
-                        ${inReview || waiting ? updateBox(review) : ""}
+                        ${(inReview || waiting) && VP.can("bidding", "company") ? updateBox(review) : ""}
                     </div>
                 </section>
                 ${f ? `<p class="auth-message ${f.type}" role="status">${esc(f.text)}</p>` : ""}
@@ -334,22 +338,26 @@
     /* ---------- Open project: four tabs, no cards (2026-12-10) ----------
        Overview · Billing · Files · Schedule. The tab is in the address
        (?tab=schedule) so emails and links can open one directly. */
+    // Each role gets only its own tabs (2026-12-29); the account holder, all.
     const TABS = ["overview", "billing", "files", "schedule"];
-    let tab = TABS.includes(new URLSearchParams(location.search).get("tab")) ? new URLSearchParams(location.search).get("tab") : "overview";
+    const MINE = { bidding: ["overview"], accounting: ["billing"], company: ["files"], field: ["files"] }[me.user.access] || TABS;
+    let tab = new URLSearchParams(location.search).get("tab");
+    if (!MINE.includes(tab)) tab = MINE[0];
     let billing = null;   // vendor-api "pos" for this project, loaded once
 
     function showTab(next) {
-        tab = TABS.includes(next) ? next : "overview";
+        tab = MINE.includes(next) ? next : MINE[0];
         TABS.forEach(k => {
             const on = k === tab;
             const btn = $(`tab-${k}`);
             btn.setAttribute("aria-selected", String(on));
             btn.tabIndex = on ? 0 : -1;
             btn.classList.toggle("is-on", on);
+            btn.classList.toggle("hidden", !MINE.includes(k));
             $(`panel-${k}`).classList.toggle("hidden", !on);
         });
         const url = new URL(location.href);
-        if (tab === "overview") url.searchParams.delete("tab"); else url.searchParams.set("tab", tab);
+        if (tab === MINE[0]) url.searchParams.delete("tab"); else url.searchParams.set("tab", tab);
         history.replaceState(null, "", url);
         if (tab === "billing") loadBilling();
     }
@@ -370,9 +378,10 @@
     }
 
     // The newest certificate Leeward checked, for the "expires" lines.
+    // With all four coverages: gl_expires_on here = the day the first one ends.
     function latestCert() {
-        const certs = (state.project.coi.certificates || []).filter(x => x.status === "verified" && x.gl_expires_on);
-        return certs.sort((a, b) => String(b.gl_expires_on).localeCompare(String(a.gl_expires_on)))[0] || null;
+        const s = VP.coiStatus(state.project, { coi_exempt: state.company_coi.exempt });
+        return ["covered", "expiring", "expired"].includes(s.key) && s.until && s.file ? { file_id: s.file.id, gl_expires_on: s.until } : null;
     }
     const daysUntil = day => Math.round((new Date(`${day}T12:00:00`) - new Date()) / 86400000);
     const changes = () => (state.project.schedule && state.project.schedule.changes) || [];
@@ -380,11 +389,11 @@
     function attentionItems() {
         const p = state.project;
         const items = [];
-        if (p.contract.status === "to_sign") items.push({ title: t("att.sign"), sub: t("att.signSub"), sign: true });
-        if (p.coi.needed && !state.company_coi.exempt) items.push({ title: t("att.coiNeeded"), sub: t("att.coiNeededSub"), go: "files" });
+        if (p.contract.status === "to_sign" && VP.can("bidding")) items.push({ title: t("att.sign"), sub: t("att.signSub"), sign: true });
+        if (p.coi.needed && !state.company_coi.exempt) items.push({ title: t("att.coiNeeded"), sub: t("att.coiNeededSub"), href: "coi.html" });
         else {
             const cert = latestCert();
-            if (cert && !state.company_coi.exempt && daysUntil(cert.gl_expires_on) <= 30) items.push({ title: t("att.coiExpiring", { date: VP.fmtDay(cert.gl_expires_on) }), sub: t("att.coiExpiringSub"), go: "files" });
+            if (cert && !state.company_coi.exempt && daysUntil(cert.gl_expires_on) <= 30) items.push({ title: t("att.coiExpiring", { date: VP.fmtDay(cert.gl_expires_on) }), sub: t("att.coiExpiringSub"), href: "coi.html" });
         }
         if (changes().length) items.push({ title: t("att.dates"), sub: t("att.datesSub"), go: "schedule" });
         if (billing && billing.some(po => po.needs_you)) items.push({ title: t("att.po"), sub: t("att.poSub"), go: "billing" });
@@ -394,7 +403,11 @@
     function renderAttention() {
         const items = attentionItems();
         $("attnSec").classList.toggle("hidden", !items.length);
-        $("attnBody").innerHTML = items.map(a => `
+        $("attnBody").innerHTML = items.map(a => a.href ? `
+            <a class="vp-row vp-row--link" href="${esc(a.href)}">
+                <span class="vp-row__text"><strong>${esc(a.title)}</strong><small>${esc(a.sub)}</small></span>
+                <span class="vp-row__go">${esc(t("att.open"))}</span>
+            </a>` : `
             <button type="button" class="vp-row vp-row--link" ${a.sign ? 'data-sign="1"' : `data-goto="${a.go}"`}>
                 <span class="vp-row__text"><strong>${esc(a.title)}</strong><small>${esc(a.sub)}</small></span>
                 <span class="vp-row__go">${esc(t("att.open"))}</span>
@@ -446,9 +459,9 @@
                 ${fileId ? `<button type="button" class="vp-linkbtn" data-view="${esc(fileId)}">${esc(t("btn.view"))}</button>` : ""}
             </div>`;
         $("pwBody").innerHTML =
-            (k.status === "waiting" ? "" : line(t("pw.contract"), contractLine(k), kFile && kFile.id)) +
+            (k.status === "waiting" ? "" : line(t("pw.contract"), contractLine(k), kFile && kFile.id)) + (!VP.can("company") ? "" :
             line(t("pw.w9"), p.checklist.w9 ? t("pw.onFile") : t("pw.missing"), null) +
-            line(t("pw.coi"), coiLine, coiFile && coiFile.id, warn);
+            line(t("pw.coi"), coiLine, coiFile && coiFile.id, warn));
     }
 
     // 2026-12-13: project contacts staff set on the staff portal's Project
@@ -521,7 +534,13 @@
         const tagFor = x => x.status === "verified" ? `<span class="vp-tag vp-tag--ok">${esc(t("cert.verified"))}</span>`
             : x.status === "rejected" ? `<span class="vp-tag vp-tag--bad">${esc(t("cert.rejected"))}</span>`
             : `<span class="vp-tag">${esc(t("cert.pending"))}</span>`;
-        const dates = x => x.gl_effective_on && x.gl_expires_on ? t("cert.dates", { from: VP.fmtDay(x.gl_effective_on), to: VP.fmtDay(x.gl_expires_on) }) : t("cert.noDates");
+        const dates = x => {
+            const range = k => x[`${k}_effective_on`] && x[`${k}_expires_on`] ? `${VP.fmtDay(x[`${k}_effective_on`])} – ${VP.fmtDay(x[`${k}_expires_on`])}` : "";
+            const keys = VP.COI_LINES.filter(range);
+            if (!keys.length) return t("cert.noDates");
+            if (keys.length === VP.COI_LINES.length && keys.every(k => range(k) === range("gl"))) return `${t("cd.all")} ${range("gl")}`;
+            return keys.map(k => `${t(`cd.${k}Short`)} ${range(k)}`).join(" · ");
+        };
         return certs.map(x => fileRow(x.name || t("project.coiTitle"), `${dates(x)}${x.reject_reason ? ` · ${x.reject_reason}` : ""}`, x.file_id, tagFor(x))).join("");
     }
 
@@ -542,16 +561,10 @@
         $("docsBody").innerHTML = `
             ${kFile ? fileRow(kFile.name || t("files.contract"), contractLine(k), kFile.id) : ""}
             ${exempt ? `<div class="vp-row"><span class="vp-row__text"><strong>${esc(t("project.coiTitle"))}</strong><small>${esc(t("project.coiExempt"))}</small></span></div>` : certRows(c)}
+            <div class="vp-row"><span class="vp-row__text"><strong>${esc(t("pw.w9"))}</strong><small>${esc(p.checklist.w9 ? t("files.w9Sub") : t("pw.missing"))}</small></span><a class="vp-linkbtn" href="profile.html">${esc(t("home2.profile"))} ›</a></div>
             ${tpl ? fileRow(tpl.name || t("files.template"), t("files.templateSub"), tpl.id) : ""}
-            ${exempt || !tpl ? "" : `
-            <form class="auth-form vp-doc-form vp-newcoi" id="coiForm" novalidate>
-                <label class="auth-field">${esc(t("files.newCoi"))}<input type="file" name="file" accept="application/pdf,.pdf"></label>
-                <p class="auth-message hidden" id="coiMessage" role="alert"></p>
-                <button type="submit" class="auth-button" id="coiUploadBtn">${esc(t(c.file ? "project.coiReplace" : "project.coiUpload"))}</button>
-            </form>`}
             ${flash ? `<p class="auth-message ${flash.type}" role="status">${esc(flash.text)}</p>` : ""}`;
         flash = null;
-        $("coiForm")?.addEventListener("submit", upload);
     }
 
     /* ---------- Schedule tab: read-only timeline ---------- */
@@ -628,7 +641,7 @@
         if (!/\.pdf$/i.test(file.name)) { VP.markFields(form, ["file"]); VP.setMessage(msg, VP.errText("pdf_only"), "error"); return; }
         VP.markFields(form, []);
         VP.setMessage(msg, "");
-        // Ask for the General Liability policy dates printed on this certificate.
+        // Ask for the policy dates printed on this certificate.
         const answer = await askPolicyDates();
         if (!answer) return;
         const renewal = !state.project.locked;
@@ -642,7 +655,7 @@
             if (!(await VP.uploadToSlot(slot, file))) { VP.setMessage(msg, VP.errText("upload"), "error"); return; }
             const res = await VP.api("vendor-api", "save_project_coi", {
                 project_id: id, path: slot.path, file_name: file.name,
-                gl_effective_on: answer.from, gl_expires_on: answer.to,
+                ...answer,
             });
             if (!res.ok) { VP.setMessage(msg, VP.errText(res.error), "error"); return; }
             await load();
@@ -655,25 +668,19 @@
         }
     }
 
-    // Popup: the General Liability policy dates printed on this certificate.
-    // Leeward checks them against the PDF. Resolves { from, to } or null (cancelled).
+    // Popup: the policy dates printed on this certificate, for all four
+    // coverages. Leeward checks them against the PDF. Resolves the dates, or
+    // null (cancelled).
     function askPolicyDates() {
         return new Promise(resolve => {
             const overlay = document.createElement("div");
-            overlay.className = "popup-overlay";
+            overlay.className = "popup-overlay popup-overlay--blur";
             overlay.id = "coiDateOverlay";
             overlay.innerHTML = `
-                <div class="popup workbook-popup" role="dialog" aria-modal="true" aria-labelledby="coiDateTitle">
+                <div class="popup workbook-popup vp-coi-popup" role="dialog" aria-modal="true" aria-labelledby="coiDateTitle">
                     <h2 id="coiDateTitle">${esc(t("coiPop.title"))}</h2>
                     <form class="auth-form" id="coiDateForm" novalidate>
-                        <p class="auth-inline-copy" style="margin:0">${esc(t("coiPop.ask"))}</p>
-                        <p class="auth-inline-copy" style="margin:0">${esc(t("coiPop.hint"))}</p>
-                        <label class="auth-field">${esc(t("coiPop.from"))}
-                            <input type="date" name="gl_effective_on" required>
-                        </label>
-                        <label class="auth-field">${esc(t("coiPop.to"))}
-                            <input type="date" name="gl_expires_on" required>
-                        </label>
+                        ${VP.coiDatesHtml()}
                         <p class="auth-message hidden" id="coiDateMessage" role="alert"></p>
                         <div class="popup-buttons">
                             <button type="button" class="auth-button auth-button--secondary" data-pop="cancel">${esc(t("cancel"))}</button>
@@ -693,21 +700,17 @@
             };
             const onKey = ev => { if (ev.key === "Escape") close(null); };
             document.addEventListener("keydown", onKey);
-            form.addEventListener("input", () => { VP.markFields(form, []); VP.setMessage(message, ""); });
             overlay.addEventListener("click", ev => {
                 if (ev.target === overlay || ev.target.closest('[data-pop="cancel"]')) close(null);
             });
             form.addEventListener("submit", ev => {
                 ev.preventDefault();
-                const from = form.elements.gl_effective_on.value;
-                const to = form.elements.gl_expires_on.value;
-                const day = v => /^\d{4}-\d{2}-\d{2}$/.test(v);
-                const missing = [!day(from) && "gl_effective_on", !day(to) && "gl_expires_on"].filter(Boolean);
-                if (missing.length) { VP.markFields(form, missing); VP.setMessage(message, VP.errText("missing_fields"), "error"); return; }
-                if (to <= from) { VP.markFields(form, ["gl_expires_on"]); VP.setMessage(message, VP.errText("bad_dates"), "error"); return; }
-                close({ from, to });
+                const answer = VP.readCoiDates(form);
+                VP.markFields(form, answer.fields || []);
+                VP.setMessage(message, answer.error ? VP.errText(answer.error) : "", "error");
+                if (!answer.error) close(answer.dates);
             });
-            form.elements.gl_effective_on.focus();
+            form.querySelector("[data-coi-same]").focus();
         });
     }
 
@@ -923,11 +926,13 @@
         renderDocs();
         renderBilling();
         renderSchedule();
+        $("docsSec").classList.toggle("hidden", !VP.can("company"));
+        $("nextSec").classList.toggle("hidden", me.user.role !== "holder");   // the Schedule tab is theirs
         $("projectGrid").classList.remove("hidden");
         showTab(tab);
     }
     renderAll();
-    if (!state.project.locked) loadBilling();   // for "Needs your attention" + the Billing badge
+    if (!state.project.locked && VP.can("accounting")) loadBilling();   // for "Needs your attention" + the Billing badge
     document.addEventListener("vp:lang", () => { renderAll(); if (billing) renderBilling(); });
 
     // Showed the remembered copy: swap in the fresh one if anything changed.

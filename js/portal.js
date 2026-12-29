@@ -169,7 +169,7 @@
     // Bump CACHE_VERSION whenever vendor-api's answers change shape (new or
     // renamed fields). Copies saved by an older version are thrown away, so
     // a page never flashes a stale copy that's missing the new fields.
-    const CACHE_VERSION = "9"; // 9: me carries memberships, My Dashboard (2026-12-17); 8: projects carry proposal_request (2026-12-11); 3: projects carry review (2026-11-10); 4: contract initials / Leeward signature (2026-11-19); 5: pos carry payment totals (2026-12-08); 6: review.update_requested_at (2026-12-10); 7: project notes + schedule tabs (2026-12-10)
+    const CACHE_VERSION = "11"; // 11: roles (access), four coverages (2026-12-29); 10: projects carry COI certificates + work_completed_on (2026-12-29); 9: me carries memberships, My Dashboard (2026-12-17); 8: projects carry proposal_request (2026-12-11); 3: projects carry review (2026-11-10); 4: contract initials / Leeward signature (2026-11-19); 5: pos carry payment totals (2026-12-08); 6: review.update_requested_at (2026-12-10); 7: project notes + schedule tabs (2026-12-10)
     const CACHE_PREFIX = `vp-c:v${CACHE_VERSION}:`;
     const ME_KEY = `vp-me:v${CACHE_VERSION}`;
     // Drop copies left by older versions (they never match again anyway).
@@ -388,8 +388,18 @@
             location.replace("pending.html");
             return new Promise(() => {});
         }
+        const area = PAGE_AREA[(location.pathname.split("/").pop() || "").replace(/\.html$/i, "")];
+        if (data.company && area && !can(area)) {
+            // A role changed a minute ago? Trust the server, not the remembered copy.
+            if (data === cached) { const now = await fresh; if (now.ok) { me = now; if (can(area)) return now; } }
+            noAccess();
+            return new Promise(() => {});
+        }
         return data;
     }
+
+    // After roles or setup change: ask the server again on the next page.
+    function forgetMe() { try { window.sessionStorage.removeItem(ME_KEY); } catch (e) { /* ignore */ } }
 
     async function signOut() {
         const wasPreview = isPreview();
@@ -424,12 +434,33 @@
         { key: "invites", href: "invites.html", label: "tab.invites", badge: "invites" },
         { key: "projects", href: "projects.html", label: "tab.projects", badge: "projects" },
     ];
+    /* ---------- roles (2026-12-29) ----------
+       The account holder has everything; a teammate has one role and sees
+       only that part. The server decides (vendor-api ROLE_ACTIONS); this just
+       hides what they can't use. can("bidding") = me, on this company. */
+    const accessIs = (access, areas) => access === "holder" || areas.includes(access);
+    const myAccess = () => me?.user?.access || (me?.user?.role === "holder" ? "holder" : "field");
+    const can = (...areas) => accessIs(myAccess(), areas);
+    const roleName = access => t(access === "holder" ? "team.holder" : `role.${access || "field"}`);
+    // Pages that belong to one role. Not listed = everyone (trimmed by role).
+    const PAGE_AREA = { invites: "bidding", invite: "bidding", profile: "company", coi: "company", po: "accounting" };
+    const NAV_AREA = { invites: "bidding", company: "company", coi: "company" };
+    const navOk = n => !NAV_AREA[n.key] || can(NAV_AREA[n.key]);
+
+    // Their role doesn't include this page: say so, and who can change it.
+    function noAccess() {
+        renderShell("none");
+        const main = document.querySelector(".main-content");
+        if (main) main.innerHTML = `<div class="vp-empty vp-noaccess"><strong>${esc(t("na.title"))}</strong><span>${esc(t("na.body", { role: roleName(myAccess()), holder: me?.holder_name || t("team.holder") }))}</span><a class="auth-button" href="home.html">${esc(t("na.home"))}</a></div>`;
+    }
+
     // Company header tabs (2026-12-17): the company's own pages. Company
     // profile and Team moved here from the account menu.
     const CO_TABS = [
         ...NAV,
         { key: "company", href: "profile.html", label: "menu.company" },
-        { key: "team", href: "profile.html#team", label: "menu.team" },
+        { key: "coi", href: "coi.html", label: "menu.coi" },        // 2026-12-29
+        { key: "team", href: "team.html", label: "menu.team" },     // its own page since 2026-12-29
     ];
     const NAV_PARENT = { invite: "invites", project: "projects", invoices: "projects", po: "projects", profile: "company" };
     // Pages that belong to the person, not to one company: no company header.
@@ -437,6 +468,7 @@
     const MENU_ICONS = {
         company: '<path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"></path>',
         team: '<circle cx="9" cy="8" r="3"></circle><path d="M3 20c0-3 3-5 6-5s6 2 6 5M17 11a3 3 0 1 0-1-5.8M21 20c0-2.2-1.6-4-4-4.6"></path>',
+        coi: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"></path><path d="M9 12l2 2 4-4"></path>',
         help: '<circle cx="12" cy="12" r="9"></circle><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"></path>',
         out: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"></path>',
         dash: '<rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect>',
@@ -481,7 +513,7 @@
         return `<div class="vp-menu__label" data-i18n="menu.companies"></div>
             ${list.map(m => m.status === "active" && m.company_id != null
                 ? `<button type="button" class="vp-menu__co ${String(m.company_id) === String(currentId) ? "is-current" : ""}" role="menuitem" data-switch-co="${esc(m.company_id)}">
-                        <span><span>${esc(m.name || "")}</span><small data-i18n="${m.role === "holder" ? "team.holder" : "co.memberRole"}"></small></span>
+                        <span><span>${esc(m.name || "")}</span><small>${esc(roleName(m.access || (m.role === "holder" ? "holder" : "field")))}</small></span>
                         ${String(m.company_id) === String(currentId) ? check : ""}
                    </button>`
                 : `<div class="vp-menu__co is-pending"><span><span>${m.name ? esc(m.name) : `<span data-i18n="menu.pendingName"></span>`}</span><small>${esc(t("menu.pendingCo"))}${m.applied_at ? ` · ${esc(t("menu.appliedOn", { date: fmtDay(m.applied_at) }))}` : ""}</small></span></div>`).join("")}`;
@@ -493,8 +525,9 @@
         return `<div class="vp-menu__who"><strong>${esc(user)}</strong><span>${esc(email)}</span></div>
             ${many || pendingCompanies().length ? `${companyList(currentId)}<div class="vp-menu__sep"></div>` : ""}
             ${many ? item("dashboard.html", "dash", "menu.dashboard", "menu.dashboardSub") : ""}
-            ${withCompany ? item("profile.html", "company", "menu.company", "menu.companySub") : ""}
-            ${withCompany ? item("profile.html#team", "team", "menu.team", "menu.teamSub") : ""}
+            ${withCompany && can("company") ? item("profile.html", "company", "menu.company", "menu.companySub") : ""}
+            ${withCompany && can("company") ? item("coi.html", "coi", "menu.coi", "menu.coiSub") : ""}
+            ${withCompany ? item("team.html", "team", "menu.team", "menu.teamSub") : ""}
             ${isPreview() ? "" : item("add-company.html", "add", "menu.addCompany", "menu.addCompanySub")}
             ${item("help.html", "help", "menu.help", "menu.helpSub")}
             ${withLang ? `<div class="vp-menu__lang"><span data-i18n="menu.language"></span>${langSwitch()}</div>` : ""}
@@ -515,12 +548,10 @@
 
     function renderShell(active) {
         active = NAV_PARENT[active] || active;
-        if (active === "company" && /team/.test(location.hash)) active = "team";
         const many = hasManyCompanies();
         // With one company, Help / Add company still show that company's strip.
         const accountLevel = (ACCOUNT_PAGES.has(active) && many) || !me?.company;
         const email = me?.user?.email || "";
-        const isHolder = me?.user?.role === "holder";
         const company = me?.company ? (me.company.friendly_name || me.company.name) : "";
         const user = me?.user?.name || me?.user?.email || "";
         const initial = (user.trim()[0] || "?").toUpperCase();
@@ -567,7 +598,7 @@
                         <details class="vp-costrip__co ${many ? "" : "is-single"}">
                             <summary>
                                 <span class="vp-costrip__name">${esc(company)}</span>
-                                <span class="vp-costrip__role" data-i18n="${isHolder ? "team.holder" : "co.memberRole"}"></span>
+                                <span class="vp-costrip__role">${esc(roleName(myAccess()))}</span>
                                 ${many ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#A9D8F2" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>' : ""}
                             </summary>
                             <div class="vp-account__menu vp-menu vp-costrip__menu" role="menu">
@@ -579,7 +610,7 @@
                         </details>
                         <span class="vp-costrip__fill"></span>
                         <nav class="vp-costrip__tabs" aria-label="${esc(company)}">
-                            ${CO_TABS.map(n => `<a class="${active === n.key ? "is-active" : ""}" href="${n.href}" ${active === n.key ? 'aria-current="page"' : ""}><span data-i18n="${n.label}"></span>${n.badge ? `<span class="vp-count ${n.badge === "projects" ? "vp-count--warn" : ""} hidden" data-badge="${n.badge}"></span>` : ""}</a>`).join("")}
+                            ${CO_TABS.filter(navOk).map(n => `<a class="${active === n.key ? "is-active" : ""}" href="${n.href}" ${active === n.key ? 'aria-current="page"' : ""}><span data-i18n="${n.label}"></span>${n.badge ? `<span class="vp-count ${n.badge === "projects" ? "vp-count--warn" : ""} hidden" data-badge="${n.badge}"></span>` : ""}</a>`).join("")}
                         </nav>
                     </div>
                 </div>`;
@@ -588,16 +619,6 @@
             if (!many) coMenu.querySelector("summary").addEventListener("click", e => e.preventDefault());
             document.addEventListener("click", e => { if (coMenu.open && !coMenu.contains(e.target)) coMenu.open = false; });
             document.addEventListener("keydown", e => { if (e.key === "Escape") coMenu.open = false; });
-            coband.querySelectorAll('.vp-costrip__tabs a[href^="profile.html"]').forEach(a => a.addEventListener("click", () => {
-                // Same page, different hash: let profile.js scroll, and move the highlight.
-                setTimeout(() => {
-                    const team = /team/.test(location.hash);
-                    coband.querySelectorAll(".vp-costrip__tabs a").forEach(x => {
-                        const on = (x.getAttribute("href") === "profile.html#team") === team && x.getAttribute("href").startsWith("profile.html");
-                        x.classList.toggle("is-active", on);
-                    });
-                }, 0);
-            }));
         }
 
         const footer = makeFooter(true);
@@ -605,7 +626,7 @@
         const tabbar = document.createElement("nav");
         tabbar.className = "vp-tabbar";
         tabbar.setAttribute("aria-label", "Main");
-        const phoneTabs = accountLevel ? [{ key: "dashboard", href: "dashboard.html", label: "menu.dashboard" }] : NAV;
+        const phoneTabs = accountLevel ? [{ key: "dashboard", href: "dashboard.html", label: "menu.dashboard" }] : NAV.filter(navOk);
         tabbar.classList.toggle("vp-tabbar--account", accountLevel);
         tabbar.innerHTML = phoneTabs.map(n => `<a href="${n.href}" class="${active === n.key ? "is-active" : ""}" ${active === n.key ? 'aria-current="page"' : ""}><span>${ICONS[n.key] || svgIcon(MENU_ICONS.dash)}</span><span data-i18n="${n.label}"></span>${n.badge ? `<span class="vp-count ${n.badge === "projects" ? "vp-count--warn" : ""} hidden" data-badge="${n.badge}"></span>` : ""}</a>`).join("")
             + `<button type="button" class="${active === "account" ? "is-active" : ""}" data-open-sheet aria-haspopup="dialog"><span>${ICONS.account}</span><span data-i18n="tab.account"></span></button>`;
@@ -679,7 +700,7 @@
     }
 
     async function refreshInviteBadge(list) {
-        if (!document.querySelector("[data-badge]")) return;
+        if (!document.querySelector("[data-badge]") || !can("bidding")) return;
         let invites = list;
         if (!invites) {
             const cached = peek("vendor-api", "invites");
@@ -723,6 +744,12 @@
             coi: !c.coi && Boolean(p?.coi_template),
         };
     }
+    // The same list, but only what this person's role can do (2026-12-29).
+    function myTodo(p, access) {
+        const d = projectTodo(p), a = access || myAccess();
+        const bid = accessIs(a, ["bidding"]), co = accessIs(a, ["company"]);
+        return { sign: d.sign && bid, proposal: d.proposal && bid, w9: d.w9 && co, coi: d.coi && co };
+    }
     // Locked, but nothing left for the vendor to do: waiting on The Leeward Group.
     function waitingOnLeeward(p) {
         if (!p || !p.locked) return false;
@@ -764,7 +791,7 @@
     // Signed in: the portal's pages. Signed out (sign-in, apply, FAQ, terms…):
     // the public pages. Both carry the Terms of Use.
     const FOOTER_LINKS = {
-        signedIn: [["dashboard.html", "menu.dashboard"], ["home.html", "tab.home"], ["invites.html", "nav.invites"], ["projects.html", "nav.projects"], ["profile.html", "nav.profile"], ["help.html", "menu.help"], ["terms.html", "footer.terms"]],
+        signedIn: [["dashboard.html", "menu.dashboard"], ["home.html", "tab.home"], ["invites.html", "nav.invites"], ["projects.html", "nav.projects"], ["profile.html", "nav.profile"], ["coi.html", "menu.coi"], ["team.html", "menu.team"], ["help.html", "menu.help"], ["terms.html", "footer.terms"]],
         public: [["index.html", "footer.signin"], ["apply.html", "footer.apply"], ["help.html", "menu.help"], ["terms.html", "footer.terms"]],
     };
     function makeFooter(signedIn) {
@@ -774,7 +801,7 @@
         footer.innerHTML = `
             <div class="vp-footer__inner">
                 <div class="vp-footer__brand"><img src="${LOGO}" alt="" width="32" height="28"><span>The Leeward Group</span></div>
-                <nav aria-label="Footer">${FOOTER_LINKS[signedIn ? "signedIn" : "public"].filter(([href]) => href !== "dashboard.html" || hasManyCompanies()).map(([href, key]) =>
+                <nav aria-label="Footer">${FOOTER_LINKS[signedIn ? "signedIn" : "public"].filter(([href]) => (href !== "dashboard.html" || hasManyCompanies()) && (!signedIn || !me?.company || !PAGE_AREA[href.replace(".html", "")] || can(PAGE_AREA[href.replace(".html", "")]))).map(([href, key]) =>
                     `<a href="${href}" data-i18n="${key}"${href === here ? ' aria-current="page"' : ""}></a>`).join("")}</nav>
                 <span class="vp-footer__copy">© ${new Date().getFullYear()} The Leeward Group · Wilmington, NC</span>
             </div>`;
@@ -787,9 +814,9 @@
        none). vendor-auth { action: "banner" } is public, so it shows signed
        out too. Remembered for 5 minutes per tab. */
     const BANNER_PAGES = {   // page file -> the page name staff pick in Vendor settings
-        index: "signin", auth: "signin", apply: "apply", pending: "pending", home: "home",
+        index: "signin", auth: "signin", apply: "apply", pending: "pending", home: "home", notifications: "home",
         invites: "invites", invite: "invites", i: "invites", projects: "projects", project: "projects",
-        po: "billing", invoices: "billing", profile: "profile", help: "help", faq: "help", article: "help", topic: "help", terms: "terms",
+        po: "billing", invoices: "billing", profile: "profile", coi: "profile", team: "profile", help: "help", faq: "help", article: "help", topic: "help", terms: "terms",
         dashboard: "home", "add-company": "profile",
     };
     let bannerData;   // undefined = not asked yet; null = none
@@ -870,6 +897,6 @@
         peek, swr, same, seed,
         get me() { return me; },
         fmtDateTime, fmtShort, fmtDay, fmtMoney, daysLeft, daysLeftText,
-        store, projectTodo, waitingOnLeeward, isPreview, openCompany, hasManyCompanies,
+        store, projectTodo, myTodo, waitingOnLeeward, can, accessIs, roleName, forgetMe, isPreview, openCompany, hasManyCompanies,
     };
 })();
