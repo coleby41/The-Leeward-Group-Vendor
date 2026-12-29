@@ -42,11 +42,11 @@
         return `<form class="auth-form vp-doc-form" id="teamForm" novalidate>
             <p class="company-form-section-title">${esc(m ? t("teamp.editTitle", { name: m.name || m.email }) : t("team.addTitle"))}</p>
             <div class="wizard-field-grid">
-                <label class="auth-field">${esc(t("apply.name"))}<input type="text" name="name" maxlength="120" autocomplete="off" value="${v("name")}"></label>
+                <label class="auth-field">${esc(t("team.name"))}<input type="text" name="name" maxlength="120" autocomplete="off" value="${v("name")}"></label>
                 <label class="auth-field">${esc(t("apply.jobTitle"))}<input type="text" name="title" maxlength="120" placeholder="${esc(t("apply.jobTitlePh"))}" autocomplete="off" value="${v("title")}"></label>
             </div>
             <div class="wizard-field-grid">
-                <label class="auth-field">${esc(t("apply.email"))}<input type="email" name="email" maxlength="200" autocomplete="off" value="${v("email")}" ${m ? 'disabled class="vp-readonly"' : ""}></label>
+                <label class="auth-field">${esc(t("team.email"))}<input type="email" name="email" maxlength="200" autocomplete="off" value="${v("email")}" ${m ? 'disabled class="vp-readonly"' : ""}></label>
                 <label class="auth-field">${esc(t("apply.phone"))}<input type="tel" name="phone" maxlength="40" autocomplete="off" value="${v("phone")}"></label>
             </div>
             <label class="auth-field">${esc(t("role.label"))}${VP.roleSelect("access", m && m.access, m ? m.access_chosen : false)}</label>

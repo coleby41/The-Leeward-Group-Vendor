@@ -20,7 +20,8 @@
         const holder = res.team.find(m => m.is_me) || {};
         const picks = {};                       // id -> role
         team.forEach(m => { if (m.access_chosen) picks[m.id] = m.access; });
-        let all = Boolean(res.contact_for_all), adding = false, busy = false, message = null;
+        let all = Boolean(res.contact_for_all), adding = null,   // null, or { role } while the invite form is open
+            typed = {}, busy = false, message = null;
 
         const overlay = document.createElement("div");
         overlay.className = "popup-overlay popup-overlay--blur";
@@ -36,17 +37,20 @@
                 <p class="auth-inline-copy" style="margin:0 0 14px">${esc(t("setup.intro"))}</p>
                 <label class="vp-check"><input type="checkbox" id="setupAll" ${all ? "checked" : ""}> <span>${esc(t("setup.all"))}</span></label>
                 <div class="vp-setup__roles">${ROLES.map(r => `<div class="vp-row"><span class="vp-row__text"><strong>${esc(t(`role.${r}`))}</strong><small>${esc(t(`role.${r}Desc`))}</small></span>
-                    <span class="vp-row__right">${esc(all ? holder.name || holder.email || "" : names(r) || t("setup.you"))}</span></div>`).join("")}</div>
+                    <span class="vp-setup__who"><span>${esc(all ? holder.name || holder.email || "" : names(r) || t("setup.you"))}</span>
+                        <button type="button" class="vp-linkbtn" data-s="add" data-role="${r}" aria-label="${esc(`${t("setup.invite")}: ${t(`role.${r}`)}`)}">${esc(t("setup.invite"))}</button></span></div>`).join("")}</div>
                 <h3 class="vp-setup__h">${esc(t("setup.team"))}</h3>
                 ${team.length ? team.map(m => `<label class="vp-setup__person"><span><strong>${esc(m.name || m.email)}</strong><small>${esc(m.email)}</small></span>${VP.roleSelect(`role:${esc(m.id)}`, picks[m.id])}</label>`).join("") : `<p class="auth-inline-copy" style="margin:0">${esc(t("setup.noTeam"))}</p>`}
                 ${adding ? `<form class="auth-form vp-doc-form" id="setupAdd" novalidate>
+                    <p class="company-form-section-title">${esc(t("setup.inviteTitle"))}</p>
+                    <p class="auth-inline-copy" style="margin:0">${esc(t("setup.inviteSub"))}</p>
                     <div class="wizard-field-grid">
-                        <label class="auth-field">${esc(t("apply.name"))}<input type="text" name="name" maxlength="120" autocomplete="off"></label>
-                        <label class="auth-field">${esc(t("apply.email"))}<input type="email" name="email" maxlength="200" autocomplete="off"></label>
+                        <label class="auth-field">${esc(t("team.name"))}<input type="text" name="name" maxlength="120" autocomplete="off"></label>
+                        <label class="auth-field">${esc(t("team.email"))}<input type="email" name="email" maxlength="200" autocomplete="off"></label>
                     </div>
-                    <label class="auth-field">${esc(t("role.label"))}${VP.roleSelect("access", "")}</label>
+                    <label class="auth-field">${esc(t("role.label"))}${VP.roleSelect("access", adding.role)}</label>
                     <div class="popup-buttons"><button type="button" class="auth-button auth-button--secondary" data-s="cancelAdd">${esc(t("cancel"))}</button><button type="submit" class="auth-button">${esc(t("team.send"))}</button></div>
-                </form>` : `<button type="button" class="vp-linkbtn" data-s="add">${esc(t("team.add"))}</button>`}
+                </form>` : `<button type="button" class="auth-button auth-button--secondary vp-setup__add" data-s="add">${esc(t("setup.inviteBtn"))}</button>`}
                 <p class="auth-message ${message ? message.type : "hidden"}" role="status">${esc(message ? message.text : "")}</p>
                 <div class="popup-buttons">
                     <button type="button" class="auth-button auth-button--secondary" data-s="skip">${esc(t("setup.skip"))}</button>
@@ -55,10 +59,15 @@
                 <p class="auth-inline-copy" style="margin:8px 0 0">${esc(t("setup.later"))}</p>
             </div>`;
             message = null;
+            const f = overlay.querySelector("#setupAdd");
+            if (f) Object.entries(typed).forEach(([k, v]) => { f.elements[k].value = v; });   // keep what's typed when the popup redraws
         }
         draw();
 
+        overlay.addEventListener("input", e => { if (e.target.closest("#setupAdd") && e.target.type !== "select-one") typed[e.target.name] = e.target.value; });
+
         overlay.addEventListener("change", e => {
+            if (e.target.name === "access" && adding) { adding.role = e.target.value; return; }
             if (e.target.id === "setupAll") { all = e.target.checked; draw(); }
             const m = /^role:(.+)$/.exec(e.target.name || "");
             if (m) { if (e.target.value) picks[m[1]] = e.target.value; else delete picks[m[1]]; draw(); }
@@ -77,14 +86,19 @@
             if (!r.ok) { VP.markFields(f, r.fields || []); say(VP.errText(r.error)); return; }
             const now = await VP.api("vendor-api", "profile");
             if (now.ok) { team = now.team.filter(m => m.role !== "holder"); team.forEach(m => { if (m.access_chosen && !(m.id in picks)) picks[m.id] = m.access; }); }
-            adding = false;
+            adding = null; typed = {};
             message = { type: "success", text: t(r.emailed ? "team.added" : "team.addedNoEmail", { name: body.name }) };
             draw();
         });
         overlay.addEventListener("click", async e => {
             const act = e.target.closest("[data-s]")?.dataset.s;
             if (!act || busy) return;
-            if (act === "add" || act === "cancelAdd") { adding = act === "add"; draw(); if (adding) overlay.querySelector("#setupAdd [name=name]").focus(); return; }
+            if (act === "add" || act === "cancelAdd") { adding = act === "add" ? { role: e.target.closest("[data-s]").dataset.role || "" } : null;
+                if (!adding) typed = {};
+                draw();
+                if (adding) { const f = overlay.querySelector("#setupAdd"); f.scrollIntoView({ block: "center" }); f.elements.name.focus(); }
+                return;
+            }
             busy = true;
             const r = await VP.api("vendor-api", "setup_save", act === "skip" ? { skip: true }
                 : { contact_for_all: all, roles: Object.entries(picks).map(([id, access]) => ({ id, access })) });

@@ -1543,6 +1543,9 @@ a.vp-linkbtn { display: inline-flex; align-items: center; text-decoration: none;
 .vp-setup__roles { margin: 6px 0 18px; }
 .vp-setup__roles .vp-row { flex-wrap: nowrap; }
 .vp-setup__roles .vp-row__right { white-space: normal; text-align: right; font-size: 14px; }
+.vp-setup__who { flex: 0 0 auto; display: flex; align-items: center; gap: 14px; max-width: 55%; font-size: 14px; color: var(--text-soft); text-align: right; }
+.vp-setup__who > span { overflow-wrap: anywhere; }
+.vp-setup__add { width: auto; margin: 10px 0 0; }
 .vp-setup__h { margin: 0 0 6px; font-size: 16px; }
 .vp-setup__person { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; padding: 10px 0; border-top: 1px solid #E6EAEE; }
 .vp-setup__person > span { display: flex; flex-direction: column; min-width: 0; }
@@ -1569,3 +1572,4 @@ a.vp-linkbtn { display: inline-flex; align-items: center; text-decoration: none;
 .vp-inv .auth-button { width: auto; align-self: flex-start; }
 .vp-inv__h { margin: 28px 0 4px; font-size: 16px; }
 @media (max-width: 640px) { .vp-inv__grid { grid-template-columns: minmax(0, 1fr); } .vp-inv .auth-button { width: 100%; } }
+#setupAdd .company-form-section-title, #teamForm .company-form-section-title { text-transform: none; letter-spacing: 0; font-size: 15px; color: var(--text); }
