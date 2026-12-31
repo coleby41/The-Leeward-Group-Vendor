@@ -70,12 +70,13 @@
         VP.renderShell("home");
         const get = (ok, action) => (ok ? VP.api("vendor-api", action) : Promise.resolve({ ok: true }));
         const [inv, projects, pos] = await Promise.all([get(VP.can("bidding"), "invites"), get(true, "projects"), get(VP.can("accounting"), "pos")]);
-        if (!projects.ok) { box.innerHTML = `<p class="auth-message error">${esc(VP.errText(projects.error))}</p>`; return; }
+        if (!projects.ok) { box.innerHTML = `<p class="auth-message error">${esc(VP.errText(projects.error))}</p>`; VP.ready(); return; }
         const render = () => {
             const list = VP.notifications({ invites: inv.invites, projects, pos: pos.pos });
             box.innerHTML = list.length ? list.map(VP.noteRow).join("") : `<p class="vp-card__text">${esc(t("note.empty"))}</p>`;
         };
         render();
+        VP.ready();
         document.addEventListener("vp:lang", render);
         // Read now; the markers stay on this page until they leave it.
         if (!VP.isPreview()) { await VP.api("vendor-api", "notes_seen"); VP.forgetMe(); }

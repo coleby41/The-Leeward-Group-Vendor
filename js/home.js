@@ -137,12 +137,16 @@
     Object.entries(reqs).forEach(([k, r]) => { if (r.cached) state[k] = pick[k](r.cached); });
     if (state.invites) VP.refreshInviteBadge(state.invites);
     render();
+    // Everything remembered? Show it now. Otherwise the skeleton stays until all of it is in.
+    if (state.invites && state.projects && (!company || state.profile) && (!VP.can("accounting") || state.pos)) VP.ready();
 
     const results = await Promise.all(Object.values(reqs).map(r => r.fresh));
     Object.keys(reqs).forEach((k, i) => { if (results[i] && results[i].ok) state[k] = pick[k](results[i]); });
     if (bids && !results[0].ok && !state.invites) $("notesBody").innerHTML = `<p class="auth-message error">${esc(VP.errText(results[0].error))}</p>`;
-    if (!results[1].ok && !state.projects) $("projectsBody").innerHTML = `<p class="auth-message error">${esc(VP.errText(results[1].error))}</p>`;
+    if (!results[1].ok && !state.projects) $("projectsBody").innerHTML = $("notesBody").innerHTML = `<p class="auth-message error">${esc(VP.errText(results[1].error))}</p>`;
+    if (company && !state.profile) $("companyBody").innerHTML = `<p class="auth-message error">${esc(VP.errText(results[2].error))}</p>`;
     if (state.invites) VP.refreshInviteBadge(state.invites);
     render();
+    VP.ready();
     if (data.setup_due && !VP.isPreview()) VP.openSetup();   // js/setup.js
 })();

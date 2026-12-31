@@ -149,9 +149,11 @@
     document.addEventListener("vp:lang", () => { flash = ""; render(); });
 
     render();
+    if (data) VP.ready();
     const res = await first.fresh;
-    if (!res.ok) { if (!data) $("coiBody").innerHTML = `<p class="auth-message error">${esc(VP.errText(res.error))}</p>`; return; }
+    if (!res.ok) { VP.ready(); if (!data) $("coiBody").innerHTML = `<p class="auth-message error">${esc(VP.errText(res.error))}</p>`; return; }
     if (data && VP.same(res, data)) return;
     data = res;
     render();
+    VP.ready();
 })();

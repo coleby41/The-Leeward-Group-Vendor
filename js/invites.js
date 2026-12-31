@@ -65,14 +65,16 @@
 
     // Remembered copies first (instant), then the fresh answers.
     if (reqs.invites.cached) state.invites = reqs.invites.cached.invites;
-    if (state.invites) { VP.refreshInviteBadge(state.invites); render(); }
+    if (state.invites) { VP.refreshInviteBadge(state.invites); render(); VP.ready(); }
 
     const inv = await reqs.invites.fresh;
     if (!inv.ok && !state.invites) {
         $("openBody").innerHTML = `<p class="auth-message error">${esc(VP.errText(inv.error))}</p>`;
+        VP.ready();
         return;
     }
     if (inv.ok) state.invites = inv.invites;
     VP.refreshInviteBadge(state.invites);
     render();
+    VP.ready();
 })();

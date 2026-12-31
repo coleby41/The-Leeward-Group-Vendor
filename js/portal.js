@@ -382,7 +382,7 @@
         const fresh = api("vendor-api", "me").then(d => { if (d && d.ok) writeMeCache(d); return d; });
         // Waiting-for-approval vendors always re-check, so approval shows up right away.
         const data = cached && cached.company ? cached : await fresh;
-        if (!data.ok) return { error: data.error };
+        if (!data.ok) { window.VP.ready(); return { error: data.error }; }
         me = data;
         if (!data.company && !allowPending) {
             location.replace("pending.html");
@@ -452,6 +452,7 @@
         renderShell("none");
         const main = document.querySelector(".main-content");
         if (main) main.innerHTML = `<div class="vp-empty vp-noaccess"><strong>${esc(t("na.title"))}</strong><span>${esc(t("na.body", { role: roleName(myAccess()), holder: me?.holder_name || t("team.holder") }))}</span><a class="auth-button" href="home.html">${esc(t("na.home"))}</a></div>`;
+        window.VP.ready();
     }
 
     // Company header tabs (2026-12-17): the company's own pages. Company
@@ -891,6 +892,7 @@
         t, tHtml, esc, applyI18n, setLang, get lang() { return lang; },
         api, errText, uploadToSlot, setMessage, markFields, preview, closePreview, downloadUrl,
         getSession, setSession, requireMe,
+        ready() {},   // js/skeleton.js replaces it on pages with a loading skeleton
         // True when this tab already knows the vendor is approved, so a page can
         // fetch its data in parallel with requireMe() instead of after it.
         approvedCached: () => Boolean(readMeCache()?.company), renderShell, renderPublicShell, refreshInviteBadge, signOut,

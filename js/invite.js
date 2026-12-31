@@ -20,6 +20,7 @@
         const el = $("pageError");
         el.textContent = VP.errText(code);
         el.classList.remove("hidden");
+        VP.ready();
     }
 
     async function load() {
@@ -343,6 +344,7 @@
     renderInfo();
     renderResponse();
     $("inviteGrid").classList.remove("hidden");
+    VP.ready();
 
     function rerender() {
         const f = $("bidForm") || $("declineForm");

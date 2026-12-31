@@ -20,6 +20,7 @@
     function pageError(code) {
         $("pageError").textContent = VP.errText(code);
         $("pageError").classList.remove("hidden");
+        VP.ready();
     }
 
     async function load() {
@@ -219,6 +220,7 @@
     if (!(await load())) return;
     renderAll();
     $("profileGrid").classList.remove("hidden");
+    VP.ready();
     const rerender = () => renderAll({ company: snapshot($("companyForm")), docs: snapshot($("docForm")) });
     document.addEventListener("vp:lang", rerender);
 

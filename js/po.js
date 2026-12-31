@@ -35,7 +35,7 @@
     let file = null;
     let busy = false;
 
-    function showError(code) { const el = $("pageError"); el.textContent = VP.errText(code); el.classList.remove("hidden"); }
+    function showError(code) { const el = $("pageError"); el.textContent = VP.errText(code); el.classList.remove("hidden"); VP.ready(); }
 
     function groups() {
         const out = [], by = new Map();
@@ -330,10 +330,11 @@
         D = res; render();
     }
 
-    if (first.cached) { D = first.cached; render(); }
+    if (first.cached) { D = first.cached; VP.ready(); render(); }   // ready first: render may scroll to #bill
     const res = await first.fresh;
     if (!res.ok) { if (!first.cached) showError(res.error); return; }
     if (first.cached && VP.same(res, first.cached)) return;
     D = res;
+    VP.ready();
     render();
 })();

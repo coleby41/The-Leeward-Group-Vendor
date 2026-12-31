@@ -282,12 +282,15 @@
     }
     take(req.cached);
     render();
+    if (state.companies) VP.ready();
     const fresh = await req.fresh;
     if (!take(fresh) && !state.companies) {
         $("widgets").innerHTML = `<p class="auth-message error">${esc(VP.errText(fresh.error))}</p>`;
+        VP.ready();
         return;
     }
     // Only a waiting application and no company yet: the waiting screen.
     if (!active().length) { location.replace("pending.html"); return; }
     render();
+    VP.ready();
 })();

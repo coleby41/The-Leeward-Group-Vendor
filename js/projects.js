@@ -35,15 +35,19 @@
     }
 
     document.addEventListener("vp:lang", render);
+    // The cards and their billing figures show together (skeleton until then).
+    let posIn = Boolean(posReq.cached) || !VP.can("accounting");
+    const show = () => { if (projects && posIn) VP.ready(); };
     if (posReq.cached) pos = posReq.cached.pos || [];
-    posReq.fresh.then(r => { if (r && r.ok && !VP.same(r.pos, pos)) { pos = r.pos; render(); } });
-    if (first.cached) { answer = first.cached; projects = first.cached.projects; exempt = first.cached.coi_exempt; render(); seedProjects(first.cached); }
+    posReq.fresh.then(r => { if (r && r.ok && !VP.same(r.pos, pos)) { pos = r.pos; render(); } posIn = true; show(); });
+    if (first.cached) { answer = first.cached; projects = first.cached.projects; exempt = first.cached.coi_exempt; render(); show(); seedProjects(first.cached); }
     const res = await first.fresh;
     seedProjects(res);
-    if (!res.ok) { if (!first.cached) $("projectsBody").innerHTML = `<p class="auth-message error">${esc(VP.errText(res.error))}</p>`; return; }
+    if (!res.ok) { if (!first.cached) $("projectsBody").innerHTML = `<p class="auth-message error">${esc(VP.errText(res.error))}</p>`; VP.ready(); return; }
     if (first.cached && VP.same(res, first.cached)) return;
     answer = res;
     projects = res.projects;
     exempt = res.coi_exempt;
     render();
+    show();
 })();

@@ -39,6 +39,7 @@ css/portal.css     vendor-only additions (language circle, FAQ, waiting screen, 
 js/config.js       Supabase URL + publishable key (public values, same as the Staff Portal)
 js/i18n.js         every English / Spanish string
 js/portal.js       shared: API calls, session, language, header + sidebar
+js/skeleton.js     loading skeleton; each page calls VP.ready() once it has everything
 js/invites.js, js/invite.js, js/profile.js   page code
 js/vendor/         supabase-js 2.45.4 (only used for direct file uploads)
 vercel.json        security headers

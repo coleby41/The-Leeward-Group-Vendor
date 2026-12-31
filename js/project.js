@@ -17,6 +17,7 @@
     let prefetch = first.cached ? Promise.resolve(first.cached) : first.fresh;
     const me = await VP.requireMe();
     if (me.error) return pageError(me.error);
+    const posReq = VP.can("accounting") ? VP.swr("pos") : null;   // Billing tab, asked for alongside the project
     // The shell (top + side nav) is added after the project loads, and only
     // if it isn't locked: the locked view is a page of its own, no nav.
 
@@ -27,6 +28,7 @@
     function pageError(code) {
         $("pageError").textContent = VP.errText(code);
         $("pageError").classList.remove("hidden");
+        VP.ready();
     }
 
     async function load() {
@@ -502,12 +504,17 @@
     /* ---------- Billing tab: this project's purchase orders ---------- */
     async function loadBilling() {
         if (billing) return;
-        $("billingBody").innerHTML = `<p class="vp-empty">${esc(t("bill.loading"))}</p>`;
-        const res = await VP.api("vendor-api", "pos", {});
-        billing = res.ok ? (res.pos || []).filter(po => String(po.project_id) === String(id)) : [];
-        renderBilling();
-        renderAttention();
-        badge("badgeBilling", billing.filter(po => po.needs_you).length ? String(billing.filter(po => po.needs_you).length) : "");
+        const take = res => {
+            billing = res.ok ? (res.pos || []).filter(po => String(po.project_id) === String(id)) : [];
+            renderBilling();
+            renderAttention();
+            badge("badgeBilling", billing.filter(po => po.needs_you).length ? String(billing.filter(po => po.needs_you).length) : "");
+        };
+        const known = posReq.cached;   // remembered copy first, then the fresh one
+        if (known) take(known);
+        else $("billingBody").innerHTML = `<p class="vp-empty">${esc(t("bill.loading"))}</p>`;
+        const res = await posReq.fresh;
+        if (!known || (res.ok && !VP.same(res, known))) take(res);
     }
 
     function renderBilling() {
@@ -932,7 +939,12 @@
         showTab(tab);
     }
     renderAll();
-    if (!state.project.locked && VP.can("accounting")) loadBilling();   // for "Needs your attention" + the Billing badge
+    // For "Needs your attention" + the Billing badge. The page waits for it, unless it's remembered.
+    if (!state.project.locked && posReq) {
+        loadBilling();
+        if (!posReq.cached) await posReq.fresh;
+    }
+    VP.ready();
     document.addEventListener("vp:lang", () => { renderAll(); if (billing) renderBilling(); });
 
     // Showed the remembered copy: swap in the fresh one if anything changed.

@@ -20,7 +20,7 @@
     let busy = false;
     const flashes = {};
 
-    function pageError(code) { $("pageError").textContent = VP.errText(code); $("pageError").classList.remove("hidden"); }
+    function pageError(code) { $("pageError").textContent = VP.errText(code); $("pageError").classList.remove("hidden"); VP.ready(); }
     async function load() {
         const res = await VP.api("vendor-api", "profile");
         if (!res.ok) { pageError(res.error); return false; }
@@ -190,7 +190,7 @@
     function restore(form, keep) { if (form && keep) Object.entries(keep).forEach(([k, v]) => { if (form.elements[k]) form.elements[k].value = v; }); }
     function rerender() { const team = snapshot($("teamForm")), mine = $("meForm").elements.length ? snapshot($("meForm")) : null; renderTeam(team); renderMe(mine); }
 
-    if (prof) { renderTeam(); renderMe(); $("teamGrid").classList.remove("hidden"); }
+    if (prof) { renderTeam(); renderMe(); $("teamGrid").classList.remove("hidden"); VP.ready(); }
     document.addEventListener("vp:lang", () => { if (prof) rerender(); });
     const res = await first.fresh;
     if (!res.ok) { if (!prof) pageError(res.error); return; }
@@ -198,4 +198,5 @@
     prof = res;
     rerender();
     $("teamGrid").classList.remove("hidden");
+    VP.ready();
 })();
