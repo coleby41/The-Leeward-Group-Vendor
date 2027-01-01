@@ -21,11 +21,11 @@
         const since = Date.now() - KEEP_DAYS * DAY;
         const recent = (at, ...rest) => { if (at && new Date(at).getTime() >= since) add(at, ...rest); };
 
-        (invites || []).filter(i => i.open && !["awarded", "not_selected", "not_bidding"].includes(i.status)).forEach(inv => {
-            const href = `invite.html?id=${q(inv.id)}`;
-            const days = VP.daysLeft(inv.due_at);
-            if (inv.status === "sent" || inv.status === "viewed") add(inv.sent_at, t("note.invite", { name: inv.package_name }), inv.project_name, href, VP.daysLeftText(inv.due_at), days != null && days <= 3 ? "is-urgent" : "is-warn");
-            else add(inv.sent_at, t("note.bidding", { name: inv.package_name }), inv.project_name, href, t("home.due", { when: VP.fmtDay(inv.due_at, false) }));
+        VP.inviteGroups((invites || []).filter(i => i.open && !["awarded", "not_selected", "not_bidding"].includes(i.status))).forEach(g => {
+            const href = `invite.html?id=${q(g.id)}`;
+            const days = VP.daysLeft(g.due_at), name = g.items.length === 1 ? g.items[0].package_name : t("inv.scopes", { n: g.items.length });
+            if (g.waiting) add(g.sent_at, t("note.invite", { name }), g.project_name, href, VP.daysLeftText(g.due_at), days != null && days <= 3 ? "is-urgent" : "is-warn");
+            else add(g.sent_at, t("note.bidding", { name }), g.project_name, href, t("home.due", { when: VP.fmtDay(g.due_at, false) }));
         });
 
         const bid = VP.can("bidding"), company = VP.can("company");

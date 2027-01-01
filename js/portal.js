@@ -120,7 +120,7 @@
     }
     function fmtMoney(n) {
         if (n == null || n === "") return "";
-        return Number(n).toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 2 });
+        return Number(n).toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2, maximumFractionDigits: 2 });
     }
     function daysLeft(iso) {
         const ms = new Date(iso).getTime() - Date.now();
@@ -165,11 +165,11 @@
        copy instantly and swaps in the fresh one when it arrives (usually
        identical, so nothing visibly changes). Same idea as the Staff
        Portal. Cleared on sign out; tied to the session token. */
-    const READ_ACTIONS = new Set(["me", "invites", "invite", "projects", "project", "profile", "pos", "po", "dashboard"]);
+    const READ_ACTIONS = new Set(["me", "invites", "invite", "invite_group", "projects", "project", "profile", "pos", "po", "dashboard"]);
     // Bump CACHE_VERSION whenever vendor-api's answers change shape (new or
     // renamed fields). Copies saved by an older version are thrown away, so
     // a page never flashes a stale copy that's missing the new fields.
-    const CACHE_VERSION = "11"; // 11: roles (access), four coverages (2026-12-29); 10: projects carry COI certificates + work_completed_on (2026-12-29); 9: me carries memberships, My Dashboard (2026-12-17); 8: projects carry proposal_request (2026-12-11); 3: projects carry review (2026-11-10); 4: contract initials / Leeward signature (2026-11-19); 5: pos carry payment totals (2026-12-08); 6: review.update_requested_at (2026-12-10); 7: project notes + schedule tabs (2026-12-10)
+    const CACHE_VERSION = "12"; // 12: invites grouped by project (2026-12-31); 11: roles (access), four coverages (2026-12-29); 10: projects carry COI certificates + work_completed_on (2026-12-29); 9: me carries memberships, My Dashboard (2026-12-17); 8: projects carry proposal_request (2026-12-11); 3: projects carry review (2026-11-10); 4: contract initials / Leeward signature (2026-11-19); 5: pos carry payment totals (2026-12-08); 6: review.update_requested_at (2026-12-10); 7: project notes + schedule tabs (2026-12-10)
     const CACHE_PREFIX = `vp-c:v${CACHE_VERSION}:`;
     const ME_KEY = `vp-me:v${CACHE_VERSION}`;
     // Drop copies left by older versions (they never match again anyway).
@@ -700,6 +700,21 @@
         document.querySelector(".lang-fab")?.remove();
     }
 
+    // One entry per project, holding all of its scopes (2026-12-31).
+    function inviteGroups(list) {
+        const map = new Map();
+        (list || []).forEach(i => {
+            const key = i.project_id || i.id;
+            if (!map.has(key)) map.set(key, []);
+            map.get(key).push(i);
+        });
+        return [...map.values()].map(items => {
+            const byDue = items.slice().sort((a, b) => new Date(a.due_at) - new Date(b.due_at));
+            const waiting = items.filter(i => i.status === "sent" || i.status === "viewed");
+            return { id: byDue[0].id, project_name: items[0].project_name, items, due_at: (waiting.length ? byDue.find(i => waiting.includes(i)) : byDue[0]).due_at, walkthrough_at: (byDue.find(i => i.walkthrough_at) || {}).walkthrough_at || null, waiting: waiting.length, sent_at: items.map(i => i.sent_at).sort().pop() };
+        });
+    }
+
     async function refreshInviteBadge(list) {
         if (!document.querySelector("[data-badge]") || !can("bidding")) return;
         let invites = list;
@@ -710,7 +725,7 @@
             if (!data.ok) return;
             invites = data.invites;
         }
-        const n = invites.filter(i => i.open && (i.status === "sent" || i.status === "viewed")).length;
+        const n = inviteGroups(invites.filter(i => i.open && (i.status === "sent" || i.status === "viewed"))).length;
         // Projects waiting on a COI PDF.
         const p = new Set(invites.filter(i => i.coi_needed).map(i => i.project_id)).size;
         document.querySelectorAll('[data-badge="invites"]').forEach(b => { b.textContent = String(n); b.classList.toggle("hidden", n === 0); });
@@ -889,7 +904,7 @@
     else boot();
 
     window.VP = {
-        t, tHtml, esc, applyI18n, setLang, get lang() { return lang; },
+        t, tHtml, esc, applyI18n, inviteGroups, setLang, get lang() { return lang; },
         api, errText, uploadToSlot, setMessage, markFields, preview, closePreview, downloadUrl,
         getSession, setSession, requireMe,
         ready() {},   // js/skeleton.js replaces it on pages with a loading skeleton

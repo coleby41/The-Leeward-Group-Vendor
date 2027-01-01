@@ -21,7 +21,6 @@
         <path d="M0 18 C 40 4, 75 32, 115 16 S 185 2, 220 12" fill="none" stroke="#29A9E1" stroke-width="2" opacity="0.8"></path>
         <path d="M0 28 C 45 15, 85 40, 130 26 S 195 12, 220 22" fill="none" stroke="#1F74BC" stroke-width="2"></path></svg>`;
 
-    const needsAnswer = inv => inv.open && (inv.status === "sent" || inv.status === "viewed");
     const isOpen = inv => inv.open && inv.status !== "awarded" && inv.status !== "not_selected";
     const link = inv => `invite.html?id=${encodeURIComponent(inv.id)}`;
 
@@ -43,22 +42,32 @@
     function render() {
         if (!state.invites) return;
 
-        const open = state.invites.filter(isOpen).sort((a, b) => new Date(a.due_at) - new Date(b.due_at));
+        // One card per project, with all of its scopes (2026-12-31).
+        const open = VP.inviteGroups(state.invites.filter(isOpen)).sort((a, b) => new Date(a.due_at) - new Date(b.due_at));
 
         $("openCount").textContent = t("home.openCount", { n: open.length });
-        $("openBody").innerHTML = open.length ? open.map(inv => {
-            const days = VP.daysLeft(inv.due_at);
-            return `<a class="vp-invite-card" href="${link(inv)}">
+        $("openBody").innerHTML = open.length ? open.map(g => {
+            const days = VP.daysLeft(g.due_at), one = g.items.length === 1 ? g.items[0] : null;
+            const names = g.items.map(i => i.package_name);
+            return `<a class="vp-invite-card" href="${link(g)}">
                 <span class="vp-countdown ${days != null && days <= 3 ? "is-urgent" : ""}"><strong>${days == null ? "—" : esc(String(days))}</strong><span>${esc(t(days === 1 ? "home.dayLeft" : "home.daysLeft"))}</span></span>
                 <span class="vp-invite-card__text">
-                    <span class="vp-invite-card__title">${esc(inv.package_name)}</span>
-                    <span class="vp-invite-card__sub">${esc(inv.project_name)}</span>
-                    <span class="vp-invite-card__meta">${esc(t("home.due", { when: VP.fmtDateTime(inv.due_at) }))}${inv.walkthrough_at ? ` · ${esc(t("home.walk", { when: VP.fmtDateTime(inv.walkthrough_at) }))}` : ""}</span>
+                    <span class="vp-invite-card__title">${esc(g.project_name)}</span>
+                    <span class="vp-invite-card__sub">${esc(names.slice(0, 4).join(", "))}${names.length > 4 ? ` +${names.length - 4}` : ""}</span>
+                    <span class="vp-invite-card__meta">${esc(t("home.due", { when: VP.fmtDateTime(g.due_at) }))}${g.walkthrough_at ? ` · ${esc(t("home.walk", { when: VP.fmtDateTime(g.walkthrough_at) }))}` : ""}</span>
                 </span>
-                ${badge(inv)}
+                ${one ? badge(one) : g.waiting ? `<span class="vp-badge vp-badge--warn">${esc(t(g.waiting === 1 ? "inv.answerOne" : "inv.answerN", { n: g.waiting }))}</span>` : groupBadge(g.items)}
                 ${CHEVRON}
             </a>`;
         }).join("") : `<div class="vp-empty">${WAVES}<strong>${esc(t("home.emptyTitle"))}</strong><span>${esc(t("home.emptyBody"))}</span></div>`;
+    }
+
+    // Everything answered: still pricing some, all sent in, or No to all.
+    function groupBadge(items) {
+        if (items.some(i => i.status === "bidding")) return `<span class="vp-badge vp-badge--info">${esc(t("status.bidding"))}</span>`;
+        const bids = items.filter(i => i.status === "bid_received");
+        if (bids.length) return badge({ status: "bid_received", bid_amount: bids.reduce((s, i) => s + Number(i.bid_amount || 0), 0) });
+        return badge({ status: "not_bidding" });
     }
 
     document.addEventListener("vp:lang", render);

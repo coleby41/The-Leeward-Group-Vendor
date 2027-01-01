@@ -47,9 +47,10 @@
                 list.push(item(kind, t("home2.sovReview"), po.po_number, t("home2.sovBtn"), poLink(po)));
             }
         });
-        (state.invites || []).filter(needsAnswer).sort((a, b) => new Date(a.due_at) - new Date(b.due_at)).forEach(inv => {
-            list.push(item(`${t("home.kindBid")} · ${inv.project_name}`, t("home.respondTo", { name: inv.package_name }),
-                t("home.due", { when: VP.fmtDateTime(inv.due_at) }), t("home.openInvite"), inviteLink(inv)));
+        VP.inviteGroups((state.invites || []).filter(needsAnswer)).sort((a, b) => new Date(a.due_at) - new Date(b.due_at)).forEach(g => {
+            const name = g.items.length === 1 ? g.items[0].package_name : t("inv.scopes", { n: g.items.length });
+            list.push(item(`${t("home.kindBid")} · ${g.project_name}`, t("home.respondTo", { name }),
+                t("home.due", { when: VP.fmtDateTime(g.due_at) }), t("home.openInvite"), inviteLink(g)));
         });
         let w9Needed = false;
         state.projects.projects.forEach(p => {
@@ -72,7 +73,7 @@
             : count === 0 ? esc(t("home.allClear"))
             : VP.tHtml(count === 1 ? "home.itemsOneHtml" : "home.itemsHtml", { n: count });
         $("statProjects").textContent = state.projects ? String(state.projects.projects.length) : "–";
-        $("statInvites").textContent = state.invites ? String(state.invites.filter(isOpen).length) : "–";
+        $("statInvites").textContent = state.invites ? String(VP.inviteGroups(state.invites.filter(isOpen)).length) : "–";
     }
 
     function renderProjects() {

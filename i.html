@@ -47,13 +47,15 @@
 </div>
 <script>
 (async function () {
-    const token = new URLSearchParams(location.search).get("t") || "";
+    const params = new URLSearchParams(location.search), token = params.get("t") || "";
+    const saidNo = params.get("a") === "no"; // the email's No button: the invite page asks once more before saving it
     history.replaceState(null, "", location.pathname);
     const res = token ? await VP.api("vendor-auth", "invite_login", { token }) : { ok: false, error: "link_invalid" };
     if (res.ok && res.session) {
         VP.setSession(res.session);
         if (res.language) VP.setLang(res.language, { save: false });
-        location.replace(res.redirect_to || "invites.html");
+        const to = res.redirect_to || "invites.html";
+        location.replace(saidNo && to.startsWith("invite.html") ? `${to}&answer=no` : to);
         return;
     }
     let code = res.error || "link_invalid";

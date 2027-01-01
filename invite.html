@@ -18,6 +18,7 @@
 <script src="js/i18n.js"></script>
 <script src="js/i18n-po.js"></script>
 <script src="js/i18n-help.js"></script>
+<script src="js/i18n-invite.js"></script>
 <script src="js/portal.js"></script>
 <script defer src="js/vendor/supabase-js-2.45.4.js"></script>
 </head>
@@ -27,10 +28,9 @@
   <section class="hero-section">
     <div>
       <p class="eyebrow"><a href="invites.html" style="color: inherit" data-i18n="invite.back"></a> · <span data-i18n="invite.eyebrow"></span></p>
-      <h1 id="pkgName">&nbsp;</h1>
-      <p id="pkgSub">&nbsp;</p>
+      <h1 id="projName">&nbsp;</h1>
+      <p id="projSub">&nbsp;</p>
     </div>
-    <!-- Due / walkthrough / days left as frosted-glass boxes on the navy band -->
     <div class="stats-grid">
       <div class="stat-item"><p class="stat-label" data-i18n="stat.due"></p><p class="bid-stat-value" id="statDue"></p></div>
       <div class="stat-item"><p class="stat-label" data-i18n="stat.walk"></p><p class="bid-stat-value" id="statWalk"></p></div>
@@ -40,28 +40,19 @@
 
   <p class="auth-message error hidden" id="pageError" role="alert"></p>
 
-  <div class="bid-review-grid hidden" id="inviteGrid">
+  <!-- Every scope on this project (2026-12-31): answer each one, price the Yes ones, send one proposal. js/invite.js -->
+  <div class="vp-inv-grid hidden" id="inviteGrid">
     <div class="vp-col">
-
-      <div class="card">
-        <div class="card-header"><h2 class="card-title" data-i18n="invite.scope"></h2></div>
-        <p class="auth-inline-copy" style="color: var(--text); white-space: pre-wrap" id="scope"></p>
-      </div>
-
-      <div class="card">
-        <div class="card-header"><h2 class="card-title" data-i18n="invite.files"></h2></div>
-        <div class="bid-file-list" id="files"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-header"><h2 class="card-title" data-i18n="invite.details"></h2></div>
-        <dl class="vp-detail-list" id="details"></dl>
-      </div>
+      <section class="card hidden" id="askNo" aria-labelledby="askNoH"></section>
+      <section class="card" aria-labelledby="whichH"><div class="card-header"><h2 class="card-title" id="whichH"></h2></div><div id="scopes"></div><p class="auth-message hidden" id="answerMsg" role="status"></p></section>
+      <form class="vp-inv-form hidden" id="bidForm" novalidate>
+        <div id="prices"></div>
+        <section class="card" aria-labelledby="sendH" id="sendCard"></section>
+      </form>
     </div>
-
-    <div class="card" style="align-self: start">
-      <div class="card-header"><h2 class="card-title" data-i18n="invite.response"></h2><span id="statusChip"></span></div>
-      <div id="responseBody"></div>
+    <div class="vp-col">
+      <section class="card" aria-labelledby="filesH"><div class="card-header"><h2 class="card-title" id="filesH" data-i18n="invite.files"></h2></div><div class="bid-file-list" id="files"></div></section>
+      <section class="card" aria-labelledby="aboutH"><div class="card-header"><h2 class="card-title" id="aboutH" data-i18n="inv.project"></h2></div><dl class="vp-detail-list" id="details"></dl></section>
     </div>
   </div>
 </main>
