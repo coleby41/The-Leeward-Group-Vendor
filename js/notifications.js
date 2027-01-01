@@ -50,10 +50,10 @@
         });
 
         (pos || []).forEach(po => {
-            const href = `po.html?id=${q(po.id)}`;
+            const href = po.built ? `project.html?id=${q(po.project_id)}&tab=billing` : `po.html?id=${q(po.id)}`;
             if (po.status === "sov_sent") recent(po.sov_sent_at, t("note.sov", { po: po.po_number }), po.project_name, href);
             if (po.sent_back) recent(po.sent_back.at, t("home2.sentBack", { n: po.sent_back.number }), po.project_name, `${href}#bill`);
-            if (po.last_paid) recent(po.last_paid.at, t("note.paid", { n: po.last_paid.number }), po.project_name, href);
+            if (po.last_paid) recent(po.last_paid.at, po.built ? t("due.paid", { amount: VP.fmtMoney(po.last_paid.amount), n: po.last_paid.check_number || "" }) : t("note.paid", { n: po.last_paid.number }), po.project_name, href);
         });
         return out.sort((a, b) => b.at - a.at);
     };

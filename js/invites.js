@@ -56,7 +56,7 @@
                     <span class="vp-invite-card__sub">${esc(names.slice(0, 4).join(", "))}${names.length > 4 ? ` +${names.length - 4}` : ""}</span>
                     <span class="vp-invite-card__meta">${esc(t("home.due", { when: VP.fmtDateTime(g.due_at) }))}${g.walkthrough_at ? ` · ${esc(t("home.walk", { when: VP.fmtDateTime(g.walkthrough_at) }))}` : ""}</span>
                 </span>
-                ${one ? badge(one) : g.waiting ? `<span class="vp-badge vp-badge--warn">${esc(t(g.waiting === 1 ? "inv.answerOne" : "inv.answerN", { n: g.waiting }))}</span>` : groupBadge(g.items)}
+                ${g.items.some(i => i.needs) ? `<span class="vp-badge vp-badge--warn">${esc(t(g.items.some(i => i.needs === "price") ? "ask.badge" : "back.badge"))}</span>` : one ? badge(one) : g.waiting ? `<span class="vp-badge vp-badge--warn">${esc(t(g.waiting === 1 ? "inv.answerOne" : "inv.answerN", { n: g.waiting }))}</span>` : groupBadge(g.items)}
                 ${CHEVRON}
             </a>`;
         }).join("") : `<div class="vp-empty">${WAVES}<strong>${esc(t("home.emptyTitle"))}</strong><span>${esc(t("home.emptyBody"))}</span></div>`;

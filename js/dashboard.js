@@ -38,6 +38,7 @@
             if (po.sent_back) add(t("home2.kindBilling"), t("home2.sentBack", { n: po.sent_back.number }), po.project_name, `po.html?id=${encodeURIComponent(po.id)}#bill`);
             else if (po.status === "sov_sent") add(t("home2.kindBilling"), t("home2.sovReview"), po.project_name, `po.html?id=${encodeURIComponent(po.id)}`);
         });
+        (c.due || []).forEach(d => add(t("home2.kindBilling"), VP.dueText(d), d.project_name, `draw.html?id=${encodeURIComponent(d.po_id)}`));
         (c.invites || []).filter(needsAnswer).sort((a, b) => new Date(a.due_at) - new Date(b.due_at)).forEach(inv => {
             add(t("home.kindBid"), t("home.respondTo", { name: inv.package_name }), `${inv.project_name} · ${t("home.due", { when: VP.fmtDay(inv.due_at, false) })}`, `invite.html?id=${encodeURIComponent(inv.id)}`);
         });

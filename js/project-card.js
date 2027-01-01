@@ -41,9 +41,12 @@
         }
         const back = pos.find(po => po.sent_back);
         if (back) return [true, t("home2.nextFix", { n: back.sent_back.number })];
+        const due = pos.reduce((s, po) => s + (po.due || 0), 0);
+        if (due) return [true, t(due === 1 ? "due.one" : "due.many", { n: due })];
         if (pos.some(po => po.status === "sov_sent")) return [true, t("home2.nextSov")];
         if (pos.some(po => po.open_requests)) return [false, t("home2.nextPaid")];
         if (!VP.can("accounting")) return [false, ""];
+        if (pos.some(po => po.to_post)) return [false, t("due.toPost")];
         if (pos.some(po => po.status === "active")) return [false, t("home2.nextBill")];
         if (!pos.length) return [false, t("home2.nextPo")];
         return [false, ""];

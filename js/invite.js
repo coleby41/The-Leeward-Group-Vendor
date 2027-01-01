@@ -88,7 +88,7 @@
                 <div class="vp-scope__text"><h3 id="s-${esc(s.id)}">${esc(s.name)}</h3>${!s.can_bid || s.status === "bid_received" ? chip(s) : ""}
                     ${s.scope ? `<details><summary>${esc(t("inv.scopeOfWork"))}</summary><p>${esc(s.scope)}</p></details>` : ""}
                     ${mixed ? `<p class="auth-inline-copy">${esc(t("inv.due", { when: VP.fmtDateTime(s.due_at) }))}</p>` : ""}${won}
-                    ${!s.can_bid && !["awarded", "not_selected"].includes(s.status) ? `<p class="auth-inline-copy">${esc(t("inv.closed"))}</p>` : ""}</div>
+                    ${!s.can_bid && !s.ask && !["awarded", "not_selected"].includes(s.status) ? `<p class="auth-inline-copy">${esc(t("inv.closed"))}</p>` : ""}</div>
                 ${s.can_bid ? `<div class="vp-yn" role="group" aria-labelledby="s-${esc(s.id)}">
                     <button type="button" class="vp-yn__btn" data-answer="bidding" aria-pressed="${on}">${esc(t("inv.yes"))}</button>
                     <button type="button" class="vp-yn__btn" data-answer="not_bidding" aria-pressed="${no}">${esc(t("inv.no"))}</button></div>` : ""}
@@ -105,6 +105,44 @@
             <div class="vp-yn"><button type="button" class="auth-button" id="noAll">${esc(t("inv.confirmNoYes"))}</button><button type="button" class="auth-button auth-button--secondary" id="noBack">${esc(t("inv.confirmNoBack"))}</button></div>` : "";
     }
 
+    // Leeward picked this vendor for some of the buildings and asks if the price still works.
+    let changing = "";
+    function renderAsks() {
+        const list = state.scopes.filter(s => s.ask), back = state.scopes.filter(s => s.sent_back && s.can_bid);
+        $("asks").innerHTML = list.map(s => {
+            const a = s.ask, total = a.lines.reduce((n, l) => n + Math.round(l.amount * 100) * l.building_count, 0) / 100, edit = changing === a.id;
+            return `<section class="card vp-ask" data-ask="${esc(a.id)}" aria-labelledby="a-${esc(a.id)}">
+                <h2 class="card-title" id="a-${esc(a.id)}">${esc(t("ask.title", { name: state.project.name }))}</h2>
+                <p class="auth-inline-copy">${esc(t("ask.here", { name: s.name }))}</p>
+                ${a.lines.map(l => `<dl class="vp-detail-list">
+                    ${l.site_wide ? `<dt>${esc(t("ask.part"))}</dt><dd>${esc(l.area_name)}</dd>` : `<dt>${esc(t("ask.buildings"))}</dt><dd>${l.building_count} (${esc(l.area_name)})${l.building_numbers ? `<br><small>${esc(t("ask.numbers", { n: l.building_numbers }))}</small>` : ""}</dd>`}
+                    <dt>${esc(t(l.site_wide ? "ask.price" : "ask.each"))}</dt><dd>${edit ? `<span class="bid-money-input"><span>$</span><input type="text" inputmode="decimal" autocomplete="off" data-new="${esc(l.area_id)}|${esc(l.cost_code)}" aria-label="${esc(t("ask.newFor", { name: l.area_name }))}" value="${esc(show(l.amount))}"></span>` : `<strong>${esc(VP.fmtMoney(l.amount))}</strong>`}</dd></dl>`).join("")}
+                <p class="vp-price-total"><span>${esc(t("inv.total"))}</span><strong data-ask-total>${esc(VP.fmtMoney(total))}</strong></p>
+                ${a.status === "asked" || edit ? `<h3 class="vp-ask__q">${esc(t(edit ? "ask.newQ" : "ask.q"))}</h3>` : `<p class="auth-message success" role="status">${esc(t(a.status === "works" ? "ask.saidYes" : "ask.saidNew"))}</p>`}
+                <div class="vp-yn">${edit ? `<button type="button" class="auth-button" data-ask-do="send">${esc(t("ask.send"))}</button><button type="button" class="auth-button auth-button--secondary" data-ask-do="keep">${esc(t("ask.back"))}</button>`
+                    : a.status === "asked" ? `<button type="button" class="auth-button" data-ask-do="yes">${esc(t("ask.yes"))}</button><button type="button" class="auth-button auth-button--secondary" data-ask-do="change">${esc(t("ask.change"))}</button>`
+                    : `<button type="button" class="auth-button auth-button--secondary" data-ask-do="change">${esc(t("ask.change"))}</button>`}</div>
+                <p class="auth-message hidden" data-ask-msg role="alert"></p></section>`;
+        }).join("") + (back.length ? `<section class="card vp-ask" aria-labelledby="backH"><h2 class="card-title" id="backH">${esc(t("back.title"))}</h2>
+            ${[...new Map(back.map(s => [s.sent_back.note, back.filter(x => x.sent_back.note === s.sent_back.note).map(x => x.name)]))].map(([note, names]) => `<p class="auth-inline-copy">${esc(names.join(", "))}</p><blockquote class="vp-quote">${esc(note)}</blockquote>`).join("")}
+            <p class="auth-inline-copy">${esc(t("back.how"))}</p></section>` : "");
+    }
+
+    async function askDo(b) {
+        const box = b.closest("[data-ask]"), ask = box.dataset.ask, what = b.dataset.askDo, msg = box.querySelector("[data-ask-msg]");
+        if (busy) return;
+        if (what === "change" || what === "keep") { changing = what === "change" ? ask : ""; renderAsks(); const i = document.querySelector(changing ? "[data-new]" : `[data-ask="${CSS.escape(ask)}"] button`); if (i) i.focus(); return; }
+        const inputs = [...box.querySelectorAll("[data-new]")], bad = inputs.find(i => !(price(i.value) > 0));
+        inputs.forEach(i => i.classList.remove("is-invalid"));
+        if (bad) { bad.classList.add("is-invalid"); VP.setMessage(msg, VP.errText("bad_price"), "error"); bad.focus(); return; }
+        busy = true; box.querySelectorAll("button").forEach(x => { x.disabled = true; });
+        const res = await VP.api("vendor-api", "split_answer", { id, ask_id: ask, works: what === "yes", prices: inputs.map(i => ({ area_id: i.dataset.new.split("|")[0], cost_code: i.dataset.new.split("|")[1], amount: i.value })) });
+        busy = false;
+        if (res.ok || res.error === "closed") { changing = ""; await reload(); render(); VP.refreshInviteBadge(); if (!res.ok) say(VP.errText("closed"), "error"); return; }
+        box.querySelectorAll("button").forEach(x => { x.disabled = false; });
+        VP.setMessage(msg, VP.errText(res.error), "error");
+    }
+
     function renderForm() {
         const list = yes(), form = $("bidForm");
         form.classList.toggle("hidden", !list.length);
@@ -119,18 +157,18 @@
                 : `<label class="vp-price-line"><span>${esc(t("bid.amount"))}</span><span class="bid-money-input"><span>$</span><input type="text" inputmode="decimal" autocomplete="off" data-key="${esc(key(s))}" value="${esc(valueOf(s))}"></span></label>`}
                 <p class="vp-scope-total"><span>${esc(t("inv.total"))}</span><strong data-total="${esc(s.id)}"></strong></p>
             </section>`).join("");
-        const again = list.some(s => s.status === "bid_received"), prop = (list.find(s => s.proposal) || {}).proposal;
+        const fix = list.some(s => s.sent_back), again = list.some(s => s.status === "bid_received"), prop = (list.find(s => s.proposal) || {}).proposal;
         $("sendCard").innerHTML = `
             <div class="card-header"><h2 class="card-title" id="sendH">${esc(t("inv.your"))}</h2></div>
             ${sentNow ? `<p class="auth-message success" role="status">${esc(t("inv.sent", { when: VP.fmtDateTime(state.due_at) }))}</p>` : ""}
             ${list.length > 1 ? `<p class="vp-price-total"><span>${esc(t("inv.grand"))}</span><strong id="grand"></strong></p>` : ""}
             <p class="auth-inline-copy">${esc(t(list.length > 1 ? "inv.oneProposal" : "inv.oneProposalOne"))}</p>
             ${prop ? `<div class="bid-file-row"><span class="bid-file-row-name">${esc(prop.file_name)}</span><button type="button" class="workbook-btn" data-view="${esc(prop.id)}">${esc(t("btn.view"))}</button></div><p class="auth-inline-copy">${esc(t("inv.sentNote"))}</p>` : ""}
-            <label class="auth-field">${esc(t("bid.pdf"))}<span id="fileSpot"></span></label>
+            <label class="auth-field">${esc(t(fix ? "back.pdf" : "bid.pdf"))}<span id="fileSpot"></span></label>
             <label class="vp-check"><input type="checkbox" name="itemized" ${typed.itemized ? "checked" : ""}><span>${esc(t("inv.itemized"))}</span></label>
             <label class="auth-field">${esc(t("bid.notes"))}<textarea name="notes" rows="3" maxlength="2000">${esc(typed.notes ?? (list.find(s => s.bid_notes) || {}).bid_notes ?? "")}</textarea></label>
             <p class="auth-message hidden" id="sendMsg" role="alert"></p>
-            <button type="submit" class="auth-button" id="sendBtn">${esc(again ? t("inv.update") : list.length > 1 ? t("inv.sendAll", { n: list.length }) : t("inv.send"))}</button>`;
+            <button type="submit" class="auth-button" id="sendBtn">${esc(fix ? t("back.send") : again ? t("inv.update") : list.length > 1 ? t("inv.sendAll", { n: list.length }) : t("inv.send"))}</button>`;
         const input = file || Object.assign(document.createElement("input"), { type: "file", name: "file", accept: "application/pdf,.pdf" });
         $("fileSpot").replaceWith(input);
         totals();
@@ -142,7 +180,7 @@
         if ($("grand")) $("grand").textContent = VP.fmtMoney(all);
     }
 
-    function render() { renderTop(); renderAskNo(); renderScopes(); renderForm(); }
+    function render() { renderTop(); renderAsks(); renderAskNo(); renderScopes(); renderForm(); }
     function say(text, type) { VP.setMessage($("answerMsg"), text, type); }
     async function reload() {
         const res = await VP.api("vendor-api", "invite_group", { id });
@@ -239,6 +277,12 @@
         if (e.target.id === "noAll") answer(open().filter(s => s.status !== "not_bidding").map(s => ({ invite_id: s.id, choice: "not_bidding" })));
         if (e.target.id === "noBack") { askNo = false; renderAskNo(); document.querySelector("[data-answer]")?.focus(); }
     });
+    $("asks").addEventListener("click", e => { const b = e.target.closest("[data-ask-do]"); if (b) askDo(b); });
+    $("asks").addEventListener("input", e => {
+        const box = e.target.closest("[data-ask]"), a = state.scopes.map(s => s.ask).find(x => x && x.id === box.dataset.ask);
+        const sum = a.lines.reduce((n, l) => { const v = price(box.querySelector(`[data-new="${CSS.escape(`${l.area_id}|${l.cost_code}`)}"]`).value); return n + (v > 0 ? Math.round(v * 100) * l.building_count : 0); }, 0) / 100;
+        box.querySelector("[data-ask-total]").textContent = VP.fmtMoney(sum);
+    });
     $("bidForm").addEventListener("submit", send);
     $("bidForm").addEventListener("input", e => {
         if (e.target.dataset.key) { typed[e.target.dataset.key] = e.target.value; e.target.classList.remove("is-invalid"); totals(); }
@@ -252,5 +296,5 @@
     document.addEventListener("vp:lang", render);
 
     // Showed the remembered copy: swap in the fresh one. What they've typed stays.
-    if (first.cached) first.fresh.then(f => { if (f && f.ok && !busy && !VP.same(f, first.cached)) { state = f; render(); } });
+    if (first.cached) first.fresh.then(f => { if (f && f.ok && !busy && !changing && !VP.same(f, first.cached)) { state = f; render(); } });
 })();

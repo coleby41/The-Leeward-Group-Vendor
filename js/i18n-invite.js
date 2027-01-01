@@ -2,6 +2,11 @@
 (function () {
     const S = window.VP_STRINGS = window.VP_STRINGS || { en: {}, es: {} };
     Object.assign(S.en, {
+        "ask.title": "We'd like to work with you on {name}", "ask.here": "Here's the work we have for you on {name}:",
+        "ask.buildings": "Buildings", "ask.numbers": "Building numbers {n}", "ask.part": "Part of the project", "ask.each": "Your price for each", "ask.price": "Your price", "ask.newFor": "New price, {name}",
+        "ask.q": "Does this price still work for you?", "ask.newQ": "Enter your new price", "ask.yes": "Yes, it works", "ask.change": "Change my price", "ask.send": "Send my new price", "ask.back": "Keep my price",
+        "ask.saidYes": "Thanks. You said this price works. We'll let you know as soon as it's final.", "ask.saidNew": "Thanks. We have your new price. We'll let you know as soon as it's final.",
+        "ask.badge": "Confirm your price", "back.badge": "Needs a quick fix", "back.title": "Your bid needs a quick fix", "back.how": "Your prices are saved below. Upload the new proposal and send it again.", "back.pdf": "Add your new proposal (PDF)", "back.send": "Send bid again",
         "inv.scopes": "{n} scopes", "inv.scopeOne": "1 scope",
         "inv.which": "Which of these will you bid on?",
         "inv.whichOne": "Will you bid on this?",
@@ -43,6 +48,11 @@
         "err.not_itemized": "Check the box to say your proposal lists each cost code with its own price.",
     });
     Object.assign(S.es, {
+        "ask.title": "Nos gustaría trabajar con ustedes en {name}", "ask.here": "Este es el trabajo que tenemos para ustedes en {name}:",
+        "ask.buildings": "Edificios", "ask.numbers": "Edificios número {n}", "ask.part": "Parte del proyecto", "ask.each": "Su precio por cada uno", "ask.price": "Su precio", "ask.newFor": "Precio nuevo, {name}",
+        "ask.q": "¿Este precio todavía funciona para ustedes?", "ask.newQ": "Escriba su precio nuevo", "ask.yes": "Sí, funciona", "ask.change": "Cambiar mi precio", "ask.send": "Enviar mi precio nuevo", "ask.back": "Dejar mi precio",
+        "ask.saidYes": "Gracias. Dijo que este precio funciona. Le avisaremos en cuanto sea definitivo.", "ask.saidNew": "Gracias. Tenemos su precio nuevo. Le avisaremos en cuanto sea definitivo.",
+        "ask.badge": "Confirme su precio", "back.badge": "Necesita un cambio", "back.title": "Su cotización necesita un cambio", "back.how": "Sus precios están guardados abajo. Suba la propuesta nueva y envíela otra vez.", "back.pdf": "Agregue su propuesta nueva (PDF)", "back.send": "Enviar otra vez",
         "inv.scopes": "{n} partidas", "inv.scopeOne": "1 partida",
         "inv.which": "¿Cuáles de estas va a cotizar?",
         "inv.whichOne": "¿Va a cotizar esta partida?",

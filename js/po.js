@@ -51,7 +51,7 @@
     function render() {
         if (!D) return;
         const p = D.po;
-        const badge = p.status === "sov_sent" ? ["po.status.sov_sent", "vp-hero-badge--warn"] : p.waiting_on_leeward ? ["po.status.waiting", ""] : p.status === "active" ? ["po.status.active", ""] : ["po.status.closed", ""];
+        const badge = p.status === "sov_sent" ? ["po.status.sov_sent", "vp-hero-badge--warn"] : p.to_post ? ["po.status.toPost", ""] : p.waiting_on_leeward ? ["po.status.waiting", ""] : p.status === "active" ? ["po.status.active", ""] : ["po.status.closed", ""];
         $("poBadge").className = "vp-hero-badge " + badge[1];
         $("poBadge").textContent = t(badge[0]);
         $("poName").textContent = p.status === "sov_sent" ? t("po.sovTitle") : p.po_number;
@@ -194,6 +194,7 @@
             ${canBill ? `<p class="vendor-profile-body vp-po-muted" style="padding-bottom:0">${esc(t("po.payIntro2"))}</p>` : ""}
             <div class="table-wrap"><table class="vp-po-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>
             <p class="vp-po-warn hidden" id="poOver">${esc(t("po.over"))}</p>
+            ${p.to_post ? `<p class="vendor-profile-body vp-po-muted">${esc(t("po.toPost"))}</p>` : ""}
             ${!canBill && p.waiting_on_leeward ? `<p class="vendor-profile-body vp-po-muted">${esc(t("po.waitingNote"))}</p>` : ""}
         </div>`;
 

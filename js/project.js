@@ -505,7 +505,7 @@
     async function loadBilling() {
         if (billing) return;
         const take = res => {
-            billing = res.ok ? (res.pos || []).filter(po => String(po.project_id) === String(id)) : [];
+            billing = res.ok ? (res.pos || []).filter(po => !po.built && String(po.project_id) === String(id)) : [];
             renderBilling();
             renderAttention();
             badge("badgeBilling", billing.filter(po => po.needs_you).length ? String(billing.filter(po => po.needs_you).length) : "");
@@ -519,13 +519,21 @@
 
     function renderBilling() {
         if (!billing) return;
-        if (!billing.length) { $("billingBody").innerHTML = `<section class="vp-sec"><h2>${esc(t("bill.pos"))}</h2><p class="vp-empty">${esc(t("bill.none"))}</p></section>`; return; }
-        const sum = key => billing.reduce((s, po) => s + Number(po[key] || 0), 0);
+        if (!billing.length) { $("billingBody").innerHTML = ""; document.dispatchEvent(new CustomEvent("vp:oldbilling")); return; }   // billing.js has the POs for each building
+        // Schedules of values on their way to being POs, then any older POs that are still billing line by line.
+        const all = billing, sovs = all.filter(po => po.status === "sov_sent" || po.to_post);
+        const sovHtml = sovs.length ? `<section class="vp-sec"><h2>${esc(t("b2.sov"))}</h2>${sovs.map(po => `
+                <a class="vp-row vp-row--link" href="po.html?id=${encodeURIComponent(po.id)}"><span class="vp-row__text"><strong>${esc(po.title || po.po_number || "")} · ${esc(VP.fmtMoney(po.current))}</strong><small>${esc(t(po.to_post ? "b2.sovOk" : "b2.sovSent"))}</small></span>
+                    <span class="vp-row__end">${po.needs_you ? `<span class="vp-tag vp-tag--warn">${esc(t("bill.needsYou"))}</span>` : ""}<span class="vp-row__go">${esc(t("bill.open"))} ›</span></span></a>`).join("")}</section>` : "";
+        const old = all.filter(po => !sovs.includes(po));
+        document.dispatchEvent(new CustomEvent("vp:oldbilling"));
+        if (!old.length) { $("billingBody").innerHTML = sovHtml; return; }
+        const sum = key => old.reduce((s, po) => s + Number(po[key] || 0), 0);
         const stat = (label, value) => `<div class="vp-stat"><span>${esc(label)}</span><strong>${esc(VP.fmtMoney(value))}</strong></div>`;
-        $("billingBody").innerHTML = `
+        $("billingBody").innerHTML = sovHtml + `
             <div class="vp-stats">${stat(t("bill.value"), sum("current"))}${stat(t("bill.billed"), sum("billed"))}${stat(t("bill.paid"), sum("paid"))}${stat(t("bill.held"), sum("retainage_held"))}</div>
             <section class="vp-sec"><h2>${esc(t("bill.pos"))}</h2>
-                ${billing.map(po => `
+                ${old.map(po => `
                 <a class="vp-row vp-row--link" href="po.html?id=${encodeURIComponent(po.id)}">
                     <span class="vp-row__text"><strong>${esc(t("po.poLabel"))} ${esc(po.po_number || "")}${po.title ? ` · ${esc(po.title)}` : ""}</strong>
                         <small>${esc(VP.fmtMoney(po.billed))} / ${esc(VP.fmtMoney(po.current))}${po.open_requests ? ` · ${esc(t("bill.withLeeward", { n: po.open_requests }))}` : ""}</small></span>

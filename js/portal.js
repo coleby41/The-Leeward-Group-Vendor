@@ -151,6 +151,8 @@
         } catch (e) { /* storage blocked */ }
         history.replaceState(null, "", location.pathname + location.search);
     })();
+    // One line for a draw or VPO that needs the vendor (Home and the company dashboard).
+    const dueText = d => (d.what === "vpo" ? t("due.vpo", { n: String(d.number).padStart(2, "0") }) : t(d.what === "answered" ? "due.answered" : "due.back", { draw: d.draw ? t("due.draw", { n: d.draw }) : t("due.ret"), po: d.po_number }));
     const isPreview = () => Boolean(previewToken());
     const getSession = () => previewToken() || store.get("vp-session");
     const setSession = token => {
@@ -165,7 +167,7 @@
        copy instantly and swaps in the fresh one when it arrives (usually
        identical, so nothing visibly changes). Same idea as the Staff
        Portal. Cleared on sign out; tied to the session token. */
-    const READ_ACTIONS = new Set(["me", "invites", "invite", "invite_group", "projects", "project", "profile", "pos", "po", "dashboard"]);
+    const READ_ACTIONS = new Set(["me", "invites", "invite", "invite_group", "projects", "project", "profile", "pos", "po", "billing", "draw_po", "dashboard"]);
     // Bump CACHE_VERSION whenever vendor-api's answers change shape (new or
     // renamed fields). Copies saved by an older version are thrown away, so
     // a page never flashes a stale copy that's missing the new fields.
@@ -725,7 +727,7 @@
             if (!data.ok) return;
             invites = data.invites;
         }
-        const n = inviteGroups(invites.filter(i => i.open && (i.status === "sent" || i.status === "viewed"))).length;
+        const n = inviteGroups(invites.filter(i => i.open && (i.status === "sent" || i.status === "viewed" || i.needs))).length;
         // Projects waiting on a COI PDF.
         const p = new Set(invites.filter(i => i.coi_needed).map(i => i.project_id)).size;
         document.querySelectorAll('[data-badge="invites"]').forEach(b => { b.textContent = String(n); b.classList.toggle("hidden", n === 0); });
@@ -906,7 +908,7 @@
     window.VP = {
         t, tHtml, esc, applyI18n, inviteGroups, setLang, get lang() { return lang; },
         api, errText, uploadToSlot, setMessage, markFields, preview, closePreview, downloadUrl,
-        getSession, setSession, requireMe,
+        getSession, setSession, requireMe, dueText,
         ready() {},   // js/skeleton.js replaces it on pages with a loading skeleton
         // True when this tab already knows the vendor is approved, so a page can
         // fetch its data in parallel with requireMe() instead of after it.

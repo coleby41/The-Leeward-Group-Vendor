@@ -19,7 +19,7 @@
     $("companyCard").classList.toggle("hidden", !company);
 
     const state = { invites: bids ? null : [], projects: null, profile: null, pos: null };
-    const pick = { invites: r => r.invites, projects: r => r, profile: r => r, pos: r => r.pos };
+    const pick = { invites: r => r.invites, projects: r => r, profile: r => r, pos: r => { state.due = r.due || []; return r.pos; } };
 
     const needsAnswer = inv => inv.open && (inv.status === "sent" || inv.status === "viewed");
     const isOpen = inv => inv.open && inv.status !== "awarded" && inv.status !== "not_selected" && inv.status !== "not_bidding";
@@ -47,6 +47,7 @@
                 list.push(item(kind, t("home2.sovReview"), po.po_number, t("home2.sovBtn"), poLink(po)));
             }
         });
+        (state.due || []).forEach(d => list.push(item(`${t("home2.kindBilling")} · ${d.project_name}`, VP.dueText(d), d.note ? `“${d.note}”` : "", t(d.what === "vpo" ? "due.sign" : "due.open"), `draw.html?id=${encodeURIComponent(d.po_id)}`)));
         VP.inviteGroups((state.invites || []).filter(needsAnswer)).sort((a, b) => new Date(a.due_at) - new Date(b.due_at)).forEach(g => {
             const name = g.items.length === 1 ? g.items[0].package_name : t("inv.scopes", { n: g.items.length });
             list.push(item(`${t("home.kindBid")} · ${g.project_name}`, t("home.respondTo", { name }),

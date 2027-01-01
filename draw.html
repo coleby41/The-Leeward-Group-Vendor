@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en" data-title="title.draw">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
+<title>Vendor Portal – PO</title>
+<link rel="icon" type="image/png" href="assets/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/portal.css">
+<link rel="stylesheet" href="css/po.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/theme.css">
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/i18n-po.js"></script>
+<script src="js/i18n-help.js"></script>
+<script src="js/i18n-billing.js"></script>
+<script src="js/portal.js"></script>
+<script defer src="js/vendor/supabase-js-2.45.4.js"></script>
+</head>
+<body>
+<script src="js/skeleton.js" data-skel="detail"></script>
+<main class="main-content">
+  <!-- One PO for one building (2027-01-01): draws, where the money is, history. js/draw.js -->
+  <section class="hero-section">
+    <div>
+      <p class="eyebrow"><a href="projects.html" id="dpBack" style="color: inherit" data-i18n="dp.back"></a> · <span id="dpProject"></span></p>
+      <h1 id="dpName">&nbsp;</h1>
+      <p id="dpSub">&nbsp;</p>
+      <button type="button" class="vp-print" id="dpPrint" data-i18n="dp.print"></button>
+    </div>
+    <div class="stats-grid" id="dpStats"></div>
+  </section>
+  <p class="auth-message error hidden" id="pageError" role="alert"></p>
+  <div class="vp-col hidden" id="dpWrap"><div class="vp-col" id="dpBody"></div></div>
+</main>
+<script src="js/draws.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/tips.js"></script>
+</body>
+</html>
