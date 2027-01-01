@@ -1625,3 +1625,13 @@ html.vp-loading .main-content { display: none !important; }
   .vp-skel__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) { .vp-sk { animation: none; } }
+
+/* ---------- Help circles (js/tips.js) ---------- */
+.vp-tip { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin: 0 0 0 8px; padding: 0; vertical-align: middle; border: 1.5px solid currentColor; border-radius: 50%; background: none; color: var(--accent); font: italic 700 12px/1 Georgia, serif; letter-spacing: 0; text-transform: none; cursor: pointer; }
+.vp-tip::after { content: ""; position: absolute; inset: -12px; }
+.vp-tip:hover, .vp-tip[aria-expanded="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.vp-tip:focus-visible { outline: 3px solid #7FB8E3; outline-offset: 2px; }
+.stat-label .vp-tip { color: inherit; }
+.vp-tip-pop { position: fixed; z-index: 1200; width: min(300px, calc(100vw - 24px)); box-sizing: border-box; padding: 14px 16px; background: #fff; color: var(--text); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 10px 28px rgba(11, 37, 69, 0.18); font: 400 15px/1.5 var(--vp-font); letter-spacing: 0; text-transform: none; text-align: left; }
+.vp-tip-pop p { margin: 0 0 6px; color: var(--text); font: inherit; }
+.vp-tip-pop a { display: inline-flex; align-items: center; min-height: 32px; color: var(--accent); font-weight: 600; }

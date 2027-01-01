@@ -1,0 +1,79 @@
+/* Help circles (2026-12-31): a small "i" next to the headings vendors ask about.
+   Press it for a short answer. Add one by adding a line to TIPS: the i18n key
+   of the heading, then the English and Spanish text. */
+(function () {
+    "use strict";
+    const { t, esc } = VP;
+    const TIPS = {
+        "stat.due": ["Send your bid by this date. The invite closes after that. If you need more time, ask the Leeward contact listed on the invite.", "Envíe su cotización antes de esta fecha. Después se cierra la invitación. Si necesita más tiempo, pregunte al contacto de Leeward que aparece en la invitación."],
+        "invite.response": ["Tell us if you're bidding. Even a No helps, because then we know to ask someone else. We'll still think of you for future projects.", "Díganos si va a cotizar. Un No también nos ayuda, porque así sabemos que debemos preguntar a alguien más. Lo tendremos en cuenta para futuros proyectos."],
+        "invite.files": ["Everything you need to price the work. Check them all before you bid, because the price you send should cover what they show.", "Todo lo que necesita para cotizar el trabajo. Revíselos todos antes de cotizar, porque su precio debe cubrir lo que muestran."],
+        "bid.pricesTitle": ["Give the price for one building, not all of them. We multiply it for you. Your PDF proposal should list each cost code with its own price too.", "Dé el precio de un solo edificio, no de todos. Nosotros lo multiplicamos. Su propuesta en PDF también debe mostrar cada código de costo con su propio precio."],
+        "ov.paperwork": ["Your contract, W-9 and COI for this project. If one is missing or expired, fix it here so it doesn't hold you up.", "Su contrato, W-9 y COI de este proyecto. Si falta alguno o está vencido, corríjalo aquí para que no lo detenga."],
+        "files.paperwork": ["Your contract, W-9 and COI for this project. If one is missing or expired, fix it here so it doesn't hold you up.", "Su contrato, W-9 y COI de este proyecto. Si falta alguno o está vencido, corríjalo aquí para que no lo detenga."],
+        "files.shared": ["Files Leeward sent to your company for this project. Only you and Leeward see this list.", "Archivos que Leeward envió a su empresa para este proyecto. Solo usted y Leeward ven esta lista."],
+        "bill.pos": ["A PO is Leeward's written order for your work, with the amount we agreed to. Open one to see what's on it and to bill it.", "Una orden de compra es el pedido por escrito de Leeward, con el monto que acordamos. Ábrala para ver qué incluye y para cobrar."],
+        "inv3.title": ["Use this only for work that doesn't have a PO. Send one invoice at a time, with the PDF attached.", "Use esto solo para trabajo que no tiene orden de compra. Envíe una factura a la vez, con el PDF adjunto."],
+        "po.decision": ["Check every line and amount. If it's right, accept it. If something is off, leave a comment and we'll look at it before you bill.", "Revise cada renglón y monto. Si está bien, acéptelo. Si algo no está bien, deje un comentario y lo revisaremos antes de que cobre."],
+        "po.payRequests": ["Every payment you've asked for on this PO and where each one stands.", "Cada pago que ha solicitado en esta orden de compra y en qué estado está."],
+        "coip.active": ["Each COI has to show General Liability, Auto, Umbrella and Workers' Comp. When any one of them is close to its end date, upload the new COI here.", "Cada COI debe mostrar responsabilidad general, auto, umbrella y compensación laboral. Cuando alguna esté cerca de vencer, suba el COI nuevo aquí."],
+        "role.what": ["Only the account holder can change roles. Pick the role that fits what the person does, and they'll see only those pages.", "Solo el titular de la cuenta puede cambiar las funciones. Elija la que corresponda a lo que hace la persona y verá solo esas páginas."],
+        "sch.title": ["When Leeward expects your work to happen. Dates can move, so check back.", "Cuándo espera Leeward que se haga su trabajo. Las fechas pueden cambiar, así que revise seguido."],
+    };
+    const words = k => TIPS[k][VP.lang === "es" ? 1 : 0];
+    const es = () => VP.lang === "es";
+    const ownText = el => [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.nodeValue).join("").trim();
+    let pop = null, owner = null, openedAt = 0;
+
+    function close(focus) {
+        if (!pop) return;
+        pop.remove(); pop = null;
+        if (owner) { owner.setAttribute("aria-expanded", "false"); if (focus && owner.isConnected) owner.focus(); }
+        owner = null;
+    }
+    function open(btn) {
+        close();
+        owner = btn;
+        btn.setAttribute("aria-expanded", "true");
+        pop = document.createElement("div");
+        pop.className = "vp-tip-pop"; pop.id = "vpTip"; pop.setAttribute("role", "status");
+        pop.innerHTML = `<p>${esc(words(btn.dataset.tip))}</p><a href="help.html">${es() ? "Más en el Centro de ayuda" : "More in the Help Center"} ›</a>`;
+        document.body.append(pop);
+        openedAt = window.scrollY;
+        place();
+    }
+    function place() {
+        const b = owner.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight, wide = document.documentElement.clientWidth;
+        pop.style.left = `${Math.max(12, Math.min(b.left + b.width / 2 - w / 2, wide - w - 12))}px`;
+        pop.style.top = `${b.bottom + 6 + h > window.innerHeight && b.top - h - 6 > 0 ? b.top - h - 6 : b.bottom + 6}px`;
+    }
+
+    function add() {
+        const byText = new Map(Object.keys(TIPS).map(k => [t(k), k]));
+        document.querySelectorAll("main :is(h2, h3, .stat-label, .company-form-section-title)").forEach(el => {
+            const key = byText.get(ownText(el)), old = el.querySelector(".vp-tip");
+            if (old && old.dataset.tip === key) return;
+            if (old) old.remove();
+            if (!key) return;
+            const b = document.createElement("button");
+            b.type = "button"; b.className = "vp-tip"; b.dataset.tip = key; b.textContent = "i";
+            b.setAttribute("aria-expanded", "false");
+            b.setAttribute("aria-label", `${es() ? "Ayuda" : "Help"}: ${t(key)}`);
+            el.append(b);
+        });
+        if (owner && !owner.isConnected) close();
+    }
+
+    document.addEventListener("click", e => {
+        const b = e.target.closest(".vp-tip");
+        if (b) { e.preventDefault(); e.stopPropagation(); if (owner === b) close(); else { open(b); if (e.detail === 0) pop.querySelector("a").focus(); } return; }
+        if (pop && !e.target.closest(".vp-tip-pop")) close();
+    }, true);
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && pop) { e.stopPropagation(); close(true); } }, true);
+    window.addEventListener("scroll", () => { if (pop && Math.abs(window.scrollY - openedAt) > 60) close(); else if (pop) place(); }, { passive: true });
+    window.addEventListener("resize", () => close());
+    document.addEventListener("vp:lang", () => { close(); setTimeout(add, 0); });
+    let waiting = false;
+    new MutationObserver(() => { if (waiting) return; waiting = true; requestAnimationFrame(() => { waiting = false; add(); }); }).observe(document.querySelector("main") || document.body, { childList: true, subtree: true, characterData: true });
+    add();
+})();
