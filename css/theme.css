@@ -1660,3 +1660,5 @@ html.vp-loading .main-content { display: none !important; }
 .vp-file-btns { display: flex; flex-wrap: wrap; gap: 6px; flex: 0 0 auto; }
 @media (max-width: 900px) { .vp-inv-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 520px) { .vp-yn, .vp-yn .auth-button { width: 100%; } .vp-yn__btn { flex: 1 1 0; padding: 0 8px; } .vp-price-line .bid-money-input { flex: 0 0 150px; } .vp-scope__text { flex-basis: 100%; } }
+@media (max-width: 420px) { body.vp-shell .hero-section .stat-label { letter-spacing: 0; } }
+@media (max-width: 360px) { body.vp-shell .hero-section .stats-grid { grid-template-columns: 1fr 1fr; } }
